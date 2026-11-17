@@ -36,11 +36,11 @@ const custom = {
 };
 ```
 
-| 分组         | 文案                       |
-| ------------ | -------------------------- |
-| `common`     | `close`、`clear`、`empty`  |
-| `pagination` | `previous`、`next`         |
-| `tree`       | `expand`、`collapse`       |
+| 分组         | 文案                      |
+| ------------ | ------------------------- |
+| `common`     | `close`、`clear`、`empty` |
+| `pagination` | `previous`、`next`        |
+| `tree`       | `expand`、`collapse`      |
 
 只切语言标识时自动使用内置语言包：
 

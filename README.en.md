@@ -36,11 +36,11 @@ const custom = {
 };
 ```
 
-| Group        | Messages                |
-| ------------ | ----------------------- |
+| Group        | Messages                  |
+| ------------ | ------------------------- |
 | `common`     | `close`, `clear`, `empty` |
-| `pagination` | `previous`, `next`      |
-| `tree`       | `expand`, `collapse`    |
+| `pagination` | `previous`, `next`        |
+| `tree`       | `expand`, `collapse`      |
 
 Switching only the language tag picks the built-in package:
 
