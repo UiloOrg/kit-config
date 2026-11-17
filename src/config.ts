@@ -31,6 +31,15 @@ export interface UiloLocaleMessages {
   image: {
     preview: string;
   };
+  imageViewer: {
+    close: string;
+    prev: string;
+    next: string;
+    zoomIn: string;
+    zoomOut: string;
+    rotate: string;
+    reset: string;
+  };
 }
 
 /** 中文是组件内置文案的唯一源。 */
@@ -60,6 +69,15 @@ export const zhCN: UiloLocaleMessages = {
   image: {
     preview: '预览',
   },
+  imageViewer: {
+    close: '关闭',
+    prev: '上一张',
+    next: '下一张',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    rotate: '旋转',
+    reset: '重置',
+  },
 };
 
 /** 英文语言包，键与中文一一对应。 */
@@ -88,6 +106,15 @@ export const enUS: UiloLocaleMessages = {
   },
   image: {
     preview: 'Preview',
+  },
+  imageViewer: {
+    close: 'Close',
+    prev: 'Previous',
+    next: 'Next',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    rotate: 'Rotate',
+    reset: 'Reset',
   },
 };
 
