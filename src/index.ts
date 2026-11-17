@@ -4,11 +4,7 @@ import { UILO_CONFIG_KEY, defaultUiloConfig, resolveSize, type UiloConfig } from
 
 export { default as UiloConfigProvider } from './UiloConfigProvider.vue';
 export { BUTTON_GROUP_KEY } from './button-group';
-export type {
-  ButtonGroupContext,
-  ButtonGroupSize,
-  ButtonGroupVariant,
-} from './button-group';
+export type { ButtonGroupContext, ButtonGroupSize, ButtonGroupVariant } from './button-group';
 export {
   UILO_CONFIG_KEY,
   resolveSize,
