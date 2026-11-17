@@ -92,7 +92,7 @@ export const defaultUiloConfig: UiloConfig = {
   overlayContainer: null,
 };
 
-export const UILO_CONFIG_KEY: InjectionKey<ComputedRef<UiloConfig>> = Symbol('uilo-config');
+export const UILO_CONFIG_KEY: InjectionKey<ComputedRef<UiloConfig>> = Symbol.for('uilo-config');
 
 /** 逐层覆盖配置；`localeName` 切换且未显式传 `locale` 时使用内置语言包。 */
 export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {}): UiloConfig => {
