@@ -28,6 +28,9 @@ export interface UiloLocaleMessages {
     hint: string;
     remove: string;
   };
+  image: {
+    preview: string;
+  };
 }
 
 /** 中文是组件内置文案的唯一源。 */
@@ -54,6 +57,9 @@ export const zhCN: UiloLocaleMessages = {
     hint: '点击或拖拽文件到此处',
     remove: '移除',
   },
+  image: {
+    preview: '预览',
+  },
 };
 
 /** 英文语言包，键与中文一一对应。 */
@@ -79,6 +85,9 @@ export const enUS: UiloLocaleMessages = {
   upload: {
     hint: 'Click or drop files here',
     remove: 'Remove',
+  },
+  image: {
+    preview: 'Preview',
   },
 };
 
