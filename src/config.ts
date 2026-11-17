@@ -20,6 +20,10 @@ export interface UiloLocaleMessages {
     expand: string;
     collapse: string;
   };
+  tabs: {
+    showAll: string;
+    showLess: string;
+  };
 }
 
 /** 中文是组件内置文案的唯一源。 */
@@ -38,6 +42,10 @@ export const zhCN: UiloLocaleMessages = {
     expand: '展开',
     collapse: '收起',
   },
+  tabs: {
+    showAll: '全部',
+    showLess: '收起',
+  },
 };
 
 /** 英文语言包，键与中文一一对应。 */
@@ -55,6 +63,10 @@ export const enUS: UiloLocaleMessages = {
   tree: {
     expand: 'Expand',
     collapse: 'Collapse',
+  },
+  tabs: {
+    showAll: 'All',
+    showLess: 'Less',
   },
 };
 
