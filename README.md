@@ -48,7 +48,7 @@ const custom = {
 .use(UiloConfigProvider, { config: { localeName: 'en-US' } })
 ```
 
-应用自身文案请使用 `@uilo/i18n`，组件内置文案只走这里的语言包。
+应用自身文案请使用 `@uilo/kit-i18n`，组件内置文案只走这里的语言包。
 
 ## 默认值
 

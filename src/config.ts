@@ -4,7 +4,7 @@ export type UiloSize = 'sm' | 'md' | 'lg';
 
 export type UiloTheme = 'light' | 'dark' | 'system';
 
-/** 组件内置文案；与 @uilo/i18n 一致使用对象访问，不使用字符串 key。 */
+/** 组件内置文案；与 @uilo/kit-i18n 一致使用对象访问，不使用字符串 key。 */
 export interface UiloLocaleMessages {
   common: {
     close: string;

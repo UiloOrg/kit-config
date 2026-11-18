@@ -48,7 +48,7 @@ Switching only the language tag picks the built-in package:
 .use(UiloConfigProvider, { config: { localeName: 'en-US' } })
 ```
 
-Use `@uilo/i18n` for application copy; component built-in messages come from this locale package.
+Use `@uilo/kit-i18n` for application copy; component built-in messages come from this locale package.
 
 ## Defaults
 
