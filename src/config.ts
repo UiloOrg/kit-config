@@ -1,3 +1,4 @@
+import type { TokenOverrides } from '@uilo/kit-tokens';
 import type { ComputedRef, InjectionKey } from 'vue';
 
 export type UiloSize = 'sm' | 'md' | 'lg';
@@ -11,6 +12,10 @@ export interface UiloLocaleMessages {
     cancel: string;
     clear: string;
     empty: string;
+    loading: string;
+    remove: string;
+    create: string;
+    moreItems: string;
   };
   pagination: {
     previous: string;
@@ -25,6 +30,7 @@ export interface UiloLocaleMessages {
     showLess: string;
   };
   upload: {
+    click: string;
     hint: string;
     remove: string;
   };
@@ -49,6 +55,10 @@ export const zhCN: UiloLocaleMessages = {
     cancel: '取消',
     clear: '清除',
     empty: '暂无数据',
+    loading: '加载中…',
+    remove: '移除',
+    create: '创建',
+    moreItems: '还有 {count} 项',
   },
   pagination: {
     previous: '上一页',
@@ -63,6 +73,7 @@ export const zhCN: UiloLocaleMessages = {
     showLess: '收起',
   },
   upload: {
+    click: '点击选择文件',
     hint: '点击或拖拽文件到此处',
     remove: '移除',
   },
@@ -87,6 +98,10 @@ export const enUS: UiloLocaleMessages = {
     cancel: 'Cancel',
     clear: 'Clear',
     empty: 'No data',
+    loading: 'Loading…',
+    remove: 'Remove',
+    create: 'Create',
+    moreItems: '{count} more',
   },
   pagination: {
     previous: 'Previous page',
@@ -101,6 +116,7 @@ export const enUS: UiloLocaleMessages = {
     showLess: 'Less',
   },
   upload: {
+    click: 'Click to choose a file',
     hint: 'Click or drop files here',
     remove: 'Remove',
   },
@@ -140,6 +156,8 @@ export interface UiloConfig {
   theme: UiloTheme;
   /** 全局浮层挂载点；元素、选择器或 null（自动管理 overlay 根节点）。 */
   overlayContainer?: string | HTMLElement | null;
+  /** 统一 token 覆盖：键可写完整变量名或省略 --uilo- 前缀。 */
+  tokens?: TokenOverrides;
 }
 
 export const defaultUiloConfig: UiloConfig = {
@@ -153,6 +171,25 @@ export const defaultUiloConfig: UiloConfig = {
 };
 
 export const UILO_CONFIG_KEY: InjectionKey<ComputedRef<UiloConfig>> = Symbol.for('uilo-config');
+
+/** 表单标签位置：上下、左右、行内。 */
+export type FormLabelPosition = 'top' | 'left' | 'inline';
+
+/** 表单标签对齐方式。 */
+export type FormLabelAlign = 'left' | 'right';
+
+/** 表单容器向字段提供的布局上下文。 */
+export interface FormContext {
+  /** 标签位置。 */
+  labelPosition: FormLabelPosition;
+  /** 左右布局时的标签宽度（数字按 px）。 */
+  labelWidth?: string | number;
+  /** 标签对齐。 */
+  labelAlign: FormLabelAlign;
+}
+
+/** 表单布局上下文 key，跨包共享同一个 Symbol。 */
+export const FORM_CONTEXT_KEY: InjectionKey<FormContext> = Symbol.for('uilo-form');
 
 /** 逐层覆盖配置；`localeName` 切换且未显式传 `locale` 时使用内置语言包。 */
 export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {}): UiloConfig => {

@@ -7,6 +7,7 @@ export { BUTTON_GROUP_KEY } from './button-group';
 export type { ButtonGroupContext, ButtonGroupSize, ButtonGroupVariant } from './button-group';
 export {
   UILO_CONFIG_KEY,
+  FORM_CONTEXT_KEY,
   resolveSize,
   enUS,
   locales,
@@ -17,6 +18,9 @@ export {
   type UiloLocaleMessages,
   type UiloSize,
   type UiloTheme,
+  type FormContext,
+  type FormLabelAlign,
+  type FormLabelPosition,
 } from './config';
 
 /** 读取最近的全局配置；未包裹 Provider 时返回默认配置。 */
