@@ -20,6 +20,10 @@ export interface UiloLocaleMessages {
   pagination: {
     previous: string;
     next: string;
+    jumpTo: string;
+    page: string;
+    total: string;
+    itemsPerPage: string;
   };
   tree: {
     expand: string;
@@ -63,6 +67,10 @@ export const zhCN: UiloLocaleMessages = {
   pagination: {
     previous: '上一页',
     next: '下一页',
+    jumpTo: '跳至',
+    page: '页',
+    total: '共 {total} 条',
+    itemsPerPage: '{size} 条/页',
   },
   tree: {
     expand: '展开',
@@ -106,6 +114,10 @@ export const enUS: UiloLocaleMessages = {
   pagination: {
     previous: 'Previous page',
     next: 'Next page',
+    jumpTo: 'Go to',
+    page: 'Page',
+    total: 'Total {total}',
+    itemsPerPage: '{size} / page',
   },
   tree: {
     expand: 'Expand',
