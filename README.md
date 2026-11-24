@@ -1,5 +1,7 @@
 # @uilo/kit-config
 
+简体中文 | [English](https://github.com/UiloOrg/kit-config/blob/main/README.en.md)
+
 Uilo 前端全局配置：组件默认值与内置文案语言包。
 
 ## 使用

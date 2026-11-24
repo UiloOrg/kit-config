@@ -1,5 +1,7 @@
 # @uilo/kit-config
 
+[简体中文](https://github.com/UiloOrg/kit-config/blob/main/README.md) | English
+
 Global frontend configuration for Uilo: component defaults and built-in locale messages.
 
 ## Usage
