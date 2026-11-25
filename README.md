@@ -1,10 +1,10 @@
 # @uilo/kit-config
 
-简体中文 | [English](https://github.com/UiloOrg/kit-config/blob/main/README.en.md)
+English | [简体中文](https://github.com/UiloOrg/kit-config/blob/main/README.zh-CN.md)
 
-Uilo 前端全局配置：组件默认值与内置文案语言包。
+Global frontend configuration for Uilo: component defaults and built-in locale messages.
 
-## 使用
+## Usage
 
 ```ts
 import { UiloConfigProvider, enUS } from '@uilo/kit-config';
@@ -21,40 +21,40 @@ createApp(App)
   .mount('#app');
 ```
 
-- `useUiloConfig()`：读取合并后的全局配置；未包裹 Provider 时返回默认值。
-- `useUiloLocale()`：读取组件语言包与语言标识，按对象访问文案：`locale.common.close`。
-- 组件默认值取 `config.size`，props 显式传值时优先。
+- `useUiloConfig()`: reads the merged global config; returns defaults without a provider.
+- `useUiloLocale()`: reads the component locale messages and language tag; access messages as objects: `locale.common.close`.
+- Components read defaults from `config.size`; explicit props take precedence.
 
-## 内置文案
+## Built-in messages
 
-`zhCN` 是唯一源，`enUS` 与其键一一对应；覆盖时传完整语言包或按需展开：
+`zhCN` is the single source and `enUS` mirrors its keys. Override with a full locale package or spread it:
 
 ```ts
-import { UiloConfigProvider, zhCN } from '@uilo/kit-config';
+import { UiloConfigProvider, enUS } from '@uilo/kit-config';
 
 const custom = {
-  ...zhCN,
-  common: { ...zhCN.common, close: '知道了' },
+  ...enUS,
+  common: { ...enUS.common, close: 'Dismiss' },
 };
 ```
 
-| 分组         | 文案                      |
+| Group        | Messages                  |
 | ------------ | ------------------------- |
-| `common`     | `close`、`clear`、`empty` |
-| `pagination` | `previous`、`next`        |
-| `tree`       | `expand`、`collapse`      |
+| `common`     | `close`, `clear`, `empty` |
+| `pagination` | `previous`, `next`        |
+| `tree`       | `expand`, `collapse`      |
 
-只切语言标识时自动使用内置语言包：
+Switching only the language tag picks the built-in package:
 
 ```ts
 .use(UiloConfigProvider, { config: { localeName: 'en-US' } })
 ```
 
-应用自身文案请使用 `@uilo/kit-i18n`，组件内置文案只走这里的语言包。
+Use `@uilo/kit-i18n` for application copy; component built-in messages come from this locale package.
 
-## 默认值
+## Defaults
 
-| 字段          | 默认    |
+| Field         | Default |
 | ------------- | ------- |
 | `locale`      | `zhCN`  |
 | `localeName`  | `zh-CN` |
