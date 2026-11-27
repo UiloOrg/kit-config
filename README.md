@@ -4,6 +4,8 @@ English | [简体中文](https://github.com/UiloOrg/kit-config/blob/main/README.
 
 Global frontend configuration for Uilo: component defaults and built-in locale messages.
 
+- Documentation: [uilo.dev/components/kit-config](https://uilo.dev/components/kit-config)
+
 ## Usage
 
 ```ts

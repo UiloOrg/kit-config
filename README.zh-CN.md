@@ -4,6 +4,8 @@
 
 Uilo 前端全局配置：组件默认值与内置文案语言包。
 
+- 文档：[uilo.dev/zh-CN/components/kit-config](https://uilo.dev/zh-CN/components/kit-config)
+
 ## 使用
 
 ```ts
