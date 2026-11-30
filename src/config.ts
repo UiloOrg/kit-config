@@ -41,6 +41,10 @@ export interface UiloLocaleMessages {
   image: {
     preview: string;
   };
+  table: {
+    selectAll: string;
+    selectRow: string;
+  };
   imageViewer: {
     close: string;
     prev: string;
@@ -88,6 +92,10 @@ export const zhCN: UiloLocaleMessages = {
   image: {
     preview: '预览',
   },
+  table: {
+    selectAll: '全选',
+    selectRow: '选择行',
+  },
   imageViewer: {
     close: '关闭',
     prev: '上一张',
@@ -134,6 +142,10 @@ export const enUS: UiloLocaleMessages = {
   },
   image: {
     preview: 'Preview',
+  },
+  table: {
+    selectAll: 'Select all',
+    selectRow: 'Select row',
   },
   imageViewer: {
     close: 'Close',

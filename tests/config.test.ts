@@ -84,4 +84,9 @@ describe('全局浮层挂载点', () => {
     wrapper.unmount();
     expect(getDefaultOverlayContainer()).toBeNull();
   });
+
+  it('表格内置无障碍文案随语言包切换', () => {
+    expect(zhCN.table.selectAll).toBe('全选');
+    expect(enUS.table.selectRow).toBe('Select row');
+  });
 });
