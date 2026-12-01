@@ -9,6 +9,7 @@ export type UiloTheme = 'light' | 'dark' | 'system';
 export interface UiloLocaleMessages {
   common: {
     close: string;
+    confirm: string;
     cancel: string;
     clear: string;
     empty: string;
@@ -60,6 +61,7 @@ export interface UiloLocaleMessages {
 export const zhCN: UiloLocaleMessages = {
   common: {
     close: '关闭',
+    confirm: '确认',
     cancel: '取消',
     clear: '清除',
     empty: '暂无数据',
@@ -111,6 +113,7 @@ export const zhCN: UiloLocaleMessages = {
 export const enUS: UiloLocaleMessages = {
   common: {
     close: 'Close',
+    confirm: 'Confirm',
     cancel: 'Cancel',
     clear: 'Clear',
     empty: 'No data',
