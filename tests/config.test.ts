@@ -8,7 +8,12 @@ import {
   UiloConfigProvider,
   defaultUiloConfig,
   enUS,
+  mergeComponentDefaults,
   mergeConfig,
+  useComponentDefaults,
+  useComponentEvents,
+  useComponentProps,
+  useComponentSlots,
   useUiloConfig,
   useUiloLocale,
   zhCN,
@@ -69,6 +74,108 @@ describe('全局配置', () => {
     expect(defaultUiloConfig.localeName).toBe('zh-CN');
     expect(defaultUiloConfig.locale.common.close).toBe('关闭');
     expect(defaultUiloConfig.size).toBe('md');
+  });
+
+  it('componentsDefault 默认为空', () => {
+    expect(defaultUiloConfig.componentsDefault).toEqual({});
+  });
+});
+
+describe('组件级默认配置', () => {
+  it('按组件与分区深合并', () => {
+    const base = {
+      UButton: { props: { variant: 'primary' as const }, events: { click: () => undefined } },
+    };
+    const merged = mergeComponentDefaults(base, {
+      UButton: { props: { block: true } },
+    });
+    expect(merged.UButton?.props).toEqual({ variant: 'primary', block: true });
+    expect(merged.UButton?.events?.click).toBe(base.UButton.events.click);
+  });
+
+  it('嵌套 Provider 继承并覆盖组件默认配置', () => {
+    const Child = defineComponent({
+      setup() {
+        const defaults = useComponentDefaults('UButton');
+        return () => h('div', String(defaults.value?.props?.variant ?? 'none'));
+      },
+    });
+    const wrapper = mount(UiloConfigProvider, {
+      props: {
+        config: { componentsDefault: { UButton: { props: { variant: 'primary' } } } },
+      },
+      slots: {
+        default: () =>
+          h(
+            UiloConfigProvider,
+            { config: { componentsDefault: { UButton: { props: { block: true } } } } },
+            { default: () => h(Child) },
+          ),
+      },
+    });
+    expect(wrapper.text()).toBe('primary');
+  });
+
+  it('useComponentProps 让全局默认值覆盖组件内置默认值', () => {
+    const Reader = defineComponent({
+      setup() {
+        const props = useComponentProps('UButton', { variant: 'secondary', block: false });
+        return () => h('div', `${props.variant}|${props.block}`);
+      },
+    });
+    const wrapper = mount(UiloConfigProvider, {
+      props: {
+        config: { componentsDefault: { UButton: { props: { variant: 'danger', block: true } } } },
+      },
+      slots: { default: () => h(Reader) },
+    });
+    expect(wrapper.text()).toBe('danger|true');
+  });
+
+  it('父级显式传入的 props 优先于组件默认配置', () => {
+    const Reader = defineComponent({
+      props: { variant: { type: String, default: 'secondary' } },
+      setup(props) {
+        const resolved = useComponentProps('UButton', props);
+        return () => h('div', resolved.variant);
+      },
+    });
+    const wrapper = mount(UiloConfigProvider, {
+      props: {
+        config: { componentsDefault: { UButton: { props: { variant: 'danger' } } } },
+      },
+      slots: { default: () => h(Reader, { variant: 'ghost' }) },
+    });
+    expect(wrapper.text()).toBe('ghost');
+  });
+
+  it('useComponentEvents 与 useComponentSlots 读取默认配置', () => {
+    const handler = () => undefined;
+    const Reader = defineComponent({
+      setup() {
+        const events = useComponentEvents('UButton');
+        const slots = useComponentSlots('UButton');
+        return () => h('div', `${events.value?.click === handler}|${slots.value?.default?.()}`);
+      },
+    });
+    const wrapper = mount(UiloConfigProvider, {
+      props: {
+        config: {
+          componentsDefault: {
+            UButton: { events: { click: handler }, slots: { default: () => '默认内容' } },
+          },
+        },
+      },
+      slots: { default: () => h(Reader) },
+    });
+    expect(wrapper.text()).toBe('true|默认内容');
+  });
+
+  it('允许某个组件默认配置为空', () => {
+    const merged = mergeConfig(defaultUiloConfig, {
+      componentsDefault: { UButton: {} },
+    });
+    expect(merged.componentsDefault.UButton).toEqual({});
   });
 });
 

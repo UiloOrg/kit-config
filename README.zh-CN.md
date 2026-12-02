@@ -19,24 +19,68 @@ pnpm add @uilo/kit-config
 
 ## 使用
 
-```ts
+```vue
+<script setup lang="ts">
 import { UiloConfigProvider, enUS } from '@uilo/kit-config';
-import { createApp } from 'vue';
+</script>
 
-createApp(App)
-  .use(UiloConfigProvider, {
-    config: {
-      locale: enUS,
-      localeName: 'en-US',
-      size: 'md',
-    },
-  })
-  .mount('#app');
+<template>
+  <UiloConfigProvider :config="{ locale: enUS, localeName: 'en-US', size: 'md' }">
+    <App />
+  </UiloConfigProvider>
+</template>
 ```
 
 - `useUiloConfig()`：读取合并后的全局配置；未包裹 Provider 时返回默认值。
 - `useUiloLocale()`：读取组件语言包与语言标识，按对象访问文案：`locale.common.close`。
-- 组件默认值取 `config.size`，props 显式传值时优先。
+- 组件尺寸默认值：显式 props > `componentsDefault` > `config.size`。
+
+## 组件默认值
+
+按组件名统一声明全局默认值，组件通过 `useComponentProps('<组件名>', withDefaults(...))` 读取：
+
+```vue
+<script setup lang="ts">
+import { UiloConfigProvider } from '@uilo/kit-config';
+</script>
+
+<template>
+  <UiloConfigProvider
+    :config="{
+      componentsDefault: {
+        UButton: {
+          props: { variant: 'primary', size: 'sm' },
+        },
+        UInput: {
+          props: { clearable: true },
+          events: {
+            clear: () => console.log('cleared'),
+          },
+          slots: {
+            default: () => '搜索',
+          },
+        },
+      },
+    }"
+  >
+    <App />
+  </UiloConfigProvider>
+</template>
+```
+
+- 每个组件都可写 `props` / `events` / `slots`，三者均可省略；`componentsDefault` 默认为空对象 `{}`，未配置的组件与字段回退到全局 `config` 配置或组件内置默认值。
+- 优先级：组件实例显式传入的 props > `componentsDefault.<组件名>.props` > 全局 `config` 配置（如 `size`）。组件内置默认值只在没有全局配置项时兜底；因此 `size: 'sm'` 会对所有组件生效，个别组件或实例再显式传 `md` 即可覆盖。
+- `events`：组件实例未监听时仍会执行的默认处理器。
+- `slots`：组件实例未提供同名插槽时使用的默认内容；父级传了同名插槽则以父级为准。
+- 类型提示：组件包通过 `declare module '@uilo/kit-config'` 增强 `UiloComponentDefaults`，在 `componentsDefault.<组件名>` 下获得 props / events / slots 的类型提示；未增强的组件名仍可写入，但无类型提示。
+
+```ts
+declare module '@uilo/kit-config' {
+  interface UiloComponentDefaults {
+    UButton: UiloComponentDefault<UButtonProps, UButtonEmits, UButtonSlots>;
+  }
+}
+```
 
 ## 内置文案
 
@@ -67,18 +111,49 @@ const custom = {
 
 ## 默认值
 
-| 字段          | 默认    |
-| ------------- | ------- |
-| `locale`      | `zhCN`  |
-| `localeName`  | `zh-CN` |
-| `size`        | `md`    |
-| `zIndex`      | `2000`  |
-| `classPrefix` | `u`     |
-| `theme`       | `light` |
+| 字段                | 默认    |
+| ------------------- | ------- |
+| `locale`            | `zhCN`  |
+| `localeName`        | `zh-CN` |
+| `size`              | `md`    |
+| `zIndex`            | `2000`  |
+| `classPrefix`       | `u`     |
+| `theme`             | `light` |
+| `componentsDefault` | `{}`    |
 
 ## API
 
 ### 函数
+
+#### `mergeComponentDefault`
+
+```ts
+mergeComponentDefault(base: UiloComponentDefault | undefined, overrides: UiloComponentDefault | undefined): UiloComponentDefault
+```
+
+合并单个组件的默认配置：props/events/slots 逐项覆盖，其余字段整体覆盖。
+
+| 参数        | 类型                                | 默认值 | 说明 |
+| ----------- | ----------------------------------- | ------ | ---- |
+| `base`      | `UiloComponentDefault \| undefined` | —      | —    |
+| `overrides` | `UiloComponentDefault \| undefined` | —      | —    |
+
+**返回值**：`UiloComponentDefault`
+
+#### `mergeComponentDefaults`
+
+```ts
+mergeComponentDefaults(base?: UiloComponentDefaults, overrides?: UiloComponentDefaults): UiloComponentDefaults
+```
+
+逐个组件合并默认配置，供嵌套 Provider 继承并覆盖。
+
+| 参数         | 类型                    | 默认值 | 说明 |
+| ------------ | ----------------------- | ------ | ---- |
+| `base?`      | `UiloComponentDefaults` | `{}`   | —    |
+| `overrides?` | `UiloComponentDefaults` | `{}`   | —    |
+
+**返回值**：`UiloComponentDefaults`
 
 #### `mergeConfig`
 
@@ -133,17 +208,76 @@ useUiloLocale();
 #### `useComponentSize`
 
 ```ts
-useComponentSize<T extends string>(props: { size?: string | undefined }, allowed: readonly T[]): ComputedRef<T>
+useComponentSize<T extends string>(props: { size?: string | undefined }, allowed: readonly T[], componentName?: string): ComputedRef<T>
 ```
 
-组件尺寸默认值：props 优先，其次全局 size，并收敛到组件支持的集合。
+组件尺寸默认值：实例 props > 组件默认配置 > 全局 size，并收敛到组件支持的集合。
 
-| 参数      | 类型                             | 默认值 | 说明 |
-| --------- | -------------------------------- | ------ | ---- |
-| `props`   | `{ size?: string \| undefined }` | —      | —    |
-| `allowed` | `readonly T[]`                   | —      | —    |
+| 参数             | 类型                             | 默认值 | 说明 |
+| ---------------- | -------------------------------- | ------ | ---- |
+| `props`          | `{ size?: string \| undefined }` | —      | —    |
+| `allowed`        | `readonly T[]`                   | —      | —    |
+| `componentName?` | `string`                         | —      | —    |
 
 **返回值**：`ComputedRef<T>`
+
+#### `useComponentDefaults`
+
+```ts
+useComponentDefaults<K extends string>(name: K): ComputedRef<ComponentDefaultByName<K> | undefined>
+```
+
+读取组件级默认配置；未配置时返回 undefined。
+
+| 参数   | 类型 | 默认值 | 说明 |
+| ------ | ---- | ------ | ---- |
+| `name` | `K`  | —      | —    |
+
+**返回值**：`ComputedRef<ComponentDefaultByName<K> | undefined>`
+
+#### `useComponentProps`
+
+```ts
+useComponentProps<P extends object>(name: string, props: P): P
+```
+
+合并组件级 props 默认值。
+父级显式传入的属性始终优先；其次 `componentsDefault.<组件>.props`；最后是组件内置默认值。
+
+| 参数    | 类型     | 默认值 | 说明 |
+| ------- | -------- | ------ | ---- |
+| `name`  | `string` | —      | —    |
+| `props` | `P`      | —      | —    |
+
+**返回值**：`P`
+
+#### `useComponentEvents`
+
+```ts
+useComponentEvents<K extends string>(name: K)
+```
+
+读取组件级默认事件处理器；组件在 emit 时一并调用。
+
+| 参数   | 类型 | 默认值 | 说明 |
+| ------ | ---- | ------ | ---- |
+| `name` | `K`  | —      | —    |
+
+**返回值**：`void`
+
+#### `useComponentSlots`
+
+```ts
+useComponentSlots<K extends string>(name: K)
+```
+
+读取组件级默认插槽内容；组件在渲染时优先使用父级同名插槽。
+
+| 参数   | 类型 | 默认值 | 说明 |
+| ------ | ---- | ------ | ---- |
+| `name` | `K`  | —      | —    |
+
+**返回值**：`void`
 
 ### 变量
 
@@ -190,6 +324,34 @@ useComponentSize<T extends string>(props: { size?: string | undefined }, allowed
 'sm' | 'md' | 'lg';
 ```
 
+#### `UiloComponentEventHandlers`
+
+组件事件的处理器映射：元组参数展开为函数签名。
+
+```ts
+{
+  [K in keyof TEvents]?: TEvents[K] extends readonly unknown[]
+    ? (...args: TEvents[K]) => void
+    : (...args: unknown[]) => void;
+}
+```
+
+#### `UiloComponentDefault`
+
+单个组件的全局默认配置。
+各组件包通过 `declare module` 增强 `UiloComponentDefaults` 获得类型提示。
+
+| 字段      | 类型                                 | 默认值 | 说明                                         |
+| --------- | ------------------------------------ | ------ | -------------------------------------------- |
+| `props?`  | `Partial<TProps>`                    | `—`    | 组件实例未显式传入时使用的 props 默认值。    |
+| `events?` | `UiloComponentEventHandlers<TEmits>` | `—`    | 组件实例未监听时仍执行的默认事件处理器。     |
+| `slots?`  | `Partial<TSlots>`                    | `—`    | 组件实例未提供同名插槽时使用的默认插槽内容。 |
+
+#### `UiloComponentDefaults`
+
+组件名到默认配置的映射。
+组件包通过模块增强追加具体键；索引签名允许未增强的组件名先通过类型检查。
+
 #### `UiloTheme`
 
 ```ts
@@ -200,31 +362,32 @@ useComponentSize<T extends string>(props: { size?: string | undefined }, allowed
 
 组件内置文案；与
 
-| 字段          | 类型                                                                                                                                                                                          | 默认值 | 说明 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
-| `common`      | `{     close: string;     confirm: string;     cancel: string;     clear: string;     empty: string;     loading: string;     remove: string;     create: string;     moreItems: string;   }` | `—`    | —    |
-| `pagination`  | `{     previous: string;     next: string;     jumpTo: string;     page: string;     total: string;     itemsPerPage: string;   }`                                                            | `—`    | —    |
-| `tree`        | `{     expand: string;     collapse: string;   }`                                                                                                                                             | `—`    | —    |
-| `tabs`        | `{     showAll: string;     showLess: string;   }`                                                                                                                                            | `—`    | —    |
-| `upload`      | `{     click: string;     hint: string;     remove: string;   }`                                                                                                                              | `—`    | —    |
-| `image`       | `{     preview: string;   }`                                                                                                                                                                  | `—`    | —    |
-| `table`       | `{     selectAll: string;     selectRow: string;   }`                                                                                                                                         | `—`    | —    |
-| `imageViewer` | `{     close: string;     prev: string;     next: string;     zoomIn: string;     zoomOut: string;     rotate: string;     reset: string;   }`                                                | `—`    | —    |
+| 字段          | 类型                                                                                                                                                                                                                                      | 默认值 | 说明 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
+| `common`      | `{     close: string;     confirm: string;     cancel: string;     clear: string;     empty: string;     loading: string;     remove: string;     create: string;     increase: string;     decrease: string;     moreItems: string;   }` | `—`    | —    |
+| `pagination`  | `{     previous: string;     next: string;     jumpTo: string;     page: string;     total: string;     itemsPerPage: string;   }`                                                                                                        | `—`    | —    |
+| `tree`        | `{     expand: string;     collapse: string;   }`                                                                                                                                                                                         | `—`    | —    |
+| `tabs`        | `{     showAll: string;     showLess: string;   }`                                                                                                                                                                                        | `—`    | —    |
+| `upload`      | `{     click: string;     hint: string;     remove: string;   }`                                                                                                                                                                          | `—`    | —    |
+| `image`       | `{     preview: string;   }`                                                                                                                                                                                                              | `—`    | —    |
+| `table`       | `{     selectAll: string;     selectRow: string;   }`                                                                                                                                                                                     | `—`    | —    |
+| `imageViewer` | `{     close: string;     prev: string;     next: string;     zoomIn: string;     zoomOut: string;     rotate: string;     reset: string;   }`                                                                                            | `—`    | —    |
 
 #### `UiloConfig`
 
 全局前端配置：组件默认值与语言包。
 
-| 字段                | 类型                            | 默认值 | 说明                                                             |
-| ------------------- | ------------------------------- | ------ | ---------------------------------------------------------------- |
-| `locale`            | `UiloLocaleMessages`            | `—`    | 组件内置文案语言包，默认 `zhCN`。                                |
-| `localeName`        | `string`                        | `—`    | 语言标识，用于 `<html lang>` 等场景，默认 `zh-CN`。              |
-| `size`              | `UiloSize`                      | `—`    | 组件默认密度，默认 `md`。                                        |
-| `zIndex`            | `number`                        | `—`    | 全局层级基线，浮层按此递增。                                     |
-| `classPrefix`       | `string`                        | `—`    | CSS 类名前缀，默认 `u`。                                         |
-| `theme`             | `UiloTheme`                     | `—`    | 主题模式；`system` 跟随系统。                                    |
-| `overlayContainer?` | `string \| HTMLElement \| null` | `—`    | 全局浮层挂载点；元素、选择器或 null（自动管理 overlay 根节点）。 |
-| `tokens?`           | `TokenOverrides`                | `—`    | 统一 token 覆盖：键可写完整变量名或省略 --uilo- 前缀。           |
+| 字段                | 类型                            | 默认值 | 说明                                                                                                                    |
+| ------------------- | ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `locale`            | `UiloLocaleMessages`            | `—`    | 组件内置文案语言包，默认 `zhCN`。                                                                                       |
+| `localeName`        | `string`                        | `—`    | 语言标识，用于 `<html lang>` 等场景，默认 `zh-CN`。                                                                     |
+| `size`              | `UiloSize`                      | `—`    | 组件默认密度，默认 `md`。                                                                                               |
+| `zIndex`            | `number`                        | `—`    | 全局层级基线，浮层按此递增。                                                                                            |
+| `classPrefix`       | `string`                        | `—`    | CSS 类名前缀，默认 `u`。                                                                                                |
+| `theme`             | `UiloTheme`                     | `—`    | 主题模式；`system` 跟随系统。                                                                                           |
+| `overlayContainer?` | `string \| HTMLElement \| null` | `—`    | 全局浮层挂载点；元素、选择器或 null（自动管理 overlay 根节点）。                                                        |
+| `tokens?`           | `TokenOverrides`                | `—`    | 统一 token 覆盖：键可写完整变量名或省略 --uilo- 前缀。                                                                  |
+| `componentsDefault` | `UiloComponentDefaults`         | `—`    | 按组件名声明的全局默认配置，如 `componentsDefault.UButton.props.variant`。 允许为空；未声明的组件回退到组件内置默认值。 |
 
 #### `FormLabelPosition`
 

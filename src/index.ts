@@ -5,7 +5,6 @@ import {
   defaultUiloConfig,
   resolveSize,
   type UiloComponentDefault,
-  type UiloComponentDefaultOf,
   type UiloComponentDefaults,
   type UiloConfig,
 } from './config';
@@ -25,7 +24,6 @@ export {
   mergeComponentDefault,
   mergeComponentDefaults,
   type UiloComponentDefault,
-  type UiloComponentDefaultOf,
   type UiloComponentDefaults,
   type UiloComponentEventHandlers,
   type UiloConfig,
@@ -50,13 +48,22 @@ export const useUiloLocale = () => {
   };
 };
 
-/** 组件尺寸默认值：props 优先，其次全局 size，并收敛到组件支持的集合。 */
+/** 组件尺寸默认值：实例 props > 组件默认配置 > 全局 size，并收敛到组件支持的集合。 */
 export const useComponentSize = <T extends string>(
   props: { size?: string | undefined },
   allowed: readonly T[],
+  componentName?: string,
 ): ComputedRef<T> => {
   const config = useUiloConfig();
-  return computed(() => resolveSize(props.size ?? config.value.size, allowed));
+  const instance = getCurrentInstance();
+  return computed(() => {
+    const name = componentName ?? (instance?.type as { __name?: string } | null)?.__name;
+    const configured = name
+      ? (config.value.componentsDefault[name]?.props as { size?: string } | undefined)?.size
+      : undefined;
+    const value = isExplicitProp(instance, 'size') ? props.size : (configured ?? config.value.size);
+    return resolveSize(value ?? config.value.size, allowed);
+  });
 };
 
 /** 读取组件级默认配置；未配置时返回 undefined。 */
@@ -101,13 +108,21 @@ export const useComponentProps = <P extends object>(name: string, props: P): P =
 /** 读取组件级默认事件处理器；组件在 emit 时一并调用。 */
 export const useComponentEvents = <K extends string>(name: K) => {
   const defaults = useComponentDefaults(name);
-  return computed(() => defaults.value?.events);
+  return computed<Record<string, ((...args: unknown[]) => void) | undefined>>(
+    () =>
+      (defaults.value?.events ?? {}) as Record<
+        string,
+        ((...args: unknown[]) => void) | undefined
+      >,
+  );
 };
 
 /** 读取组件级默认插槽内容；组件在渲染时优先使用父级同名插槽。 */
 export const useComponentSlots = <K extends string>(name: K) => {
   const defaults = useComponentDefaults(name);
-  return computed(() => defaults.value?.slots);
+  return computed<Record<string, (() => unknown) | undefined>>(
+    () => (defaults.value?.slots ?? {}) as Record<string, (() => unknown) | undefined>,
+  );
 };
 
 type ComponentDefaultByName<K extends string> = K extends keyof UiloComponentDefaults
@@ -118,10 +133,7 @@ const toKebabCase = (value: string): string =>
   value.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
 
 /** 判断属性是否由父级显式传入，兼容 camelCase 与 kebab-case 两种写法。 */
-const isExplicitProp = (
-  instance: ReturnType<typeof getCurrentInstance>,
-  name: string,
-): boolean => {
+const isExplicitProp = (instance: ReturnType<typeof getCurrentInstance>, name: string): boolean => {
   const raw = instance?.vnode.props;
   return Boolean(raw && (name in raw || toKebabCase(name) in raw));
 };

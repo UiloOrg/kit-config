@@ -19,24 +19,68 @@ pnpm add @uilo/kit-config
 
 ## Usage
 
-```ts
+```vue
+<script setup lang="ts">
 import { UiloConfigProvider, enUS } from '@uilo/kit-config';
-import { createApp } from 'vue';
+</script>
 
-createApp(App)
-  .use(UiloConfigProvider, {
-    config: {
-      locale: enUS,
-      localeName: 'en-US',
-      size: 'md',
-    },
-  })
-  .mount('#app');
+<template>
+  <UiloConfigProvider :config="{ locale: enUS, localeName: 'en-US', size: 'md' }">
+    <App />
+  </UiloConfigProvider>
+</template>
 ```
 
 - `useUiloConfig()`: reads the merged global config; returns defaults without a provider.
 - `useUiloLocale()`: reads the component locale messages and language tag; access messages as objects: `locale.common.close`.
-- Components read defaults from `config.size`; explicit props take precedence.
+- Component size defaults: explicit props > `componentsDefault` > `config.size`.
+
+## Component defaults
+
+Declare global defaults per component name; components read them via `useComponentProps('<ComponentName>', withDefaults(...))`:
+
+```vue
+<script setup lang="ts">
+import { UiloConfigProvider } from '@uilo/kit-config';
+</script>
+
+<template>
+  <UiloConfigProvider
+    :config="{
+      componentsDefault: {
+        UButton: {
+          props: { variant: 'primary', size: 'sm' },
+        },
+        UInput: {
+          props: { clearable: true },
+          events: {
+            clear: () => console.log('cleared'),
+          },
+          slots: {
+            default: () => 'Search',
+          },
+        },
+      },
+    }"
+  >
+    <App />
+  </UiloConfigProvider>
+</template>
+```
+
+- Each component may define `props` / `events` / `slots`; all three are optional. `componentsDefault` defaults to an empty object `{}`, and unconfigured components and fields fall back to global `config` values or the component's built-in defaults.
+- Priority: props passed explicitly on the instance > `componentsDefault.<Component>.props` > global `config` values such as `size`. Built-in component defaults are only a fallback when no global option exists, so `size: 'sm'` applies to every component and a single instance or component can override it with `md`.
+- `events`: default handlers that still run when the instance does not listen to the event.
+- `slots`: default content used when the instance does not provide a slot of the same name; an explicitly passed slot wins.
+- Type hints: component packages augment `UiloComponentDefaults` via `declare module '@uilo/kit-config'` to get props / events / slots type hints under `componentsDefault.<Component>`; un-augmented component names can still be written but have no hints.
+
+```ts
+declare module '@uilo/kit-config' {
+  interface UiloComponentDefaults {
+    UButton: UiloComponentDefault<UButtonProps, UButtonEmits, UButtonSlots>;
+  }
+}
+```
 
 ## Built-in messages
 
@@ -67,18 +111,45 @@ Use `@uilo/kit-i18n` for application copy; component built-in messages come from
 
 ## Defaults
 
-| Field         | Default |
-| ------------- | ------- |
-| `locale`      | `zhCN`  |
-| `localeName`  | `zh-CN` |
-| `size`        | `md`    |
-| `zIndex`      | `2000`  |
-| `classPrefix` | `u`     |
-| `theme`       | `light` |
+| Field               | Default |
+| ------------------- | ------- |
+| `locale`            | `zhCN`  |
+| `localeName`        | `zh-CN` |
+| `size`              | `md`    |
+| `zIndex`            | `2000`  |
+| `classPrefix`       | `u`     |
+| `theme`             | `light` |
+| `componentsDefault` | `{}`    |
 
 ## API
 
 ### Functions
+
+#### `mergeComponentDefault`
+
+```ts
+mergeComponentDefault(base: UiloComponentDefault | undefined, overrides: UiloComponentDefault | undefined): UiloComponentDefault
+```
+
+| Parameter   | Type                                | Default | Description |
+| ----------- | ----------------------------------- | ------- | ----------- |
+| `base`      | `UiloComponentDefault \| undefined` | —       | —           |
+| `overrides` | `UiloComponentDefault \| undefined` | —       | —           |
+
+**Returns**：`UiloComponentDefault`
+
+#### `mergeComponentDefaults`
+
+```ts
+mergeComponentDefaults(base?: UiloComponentDefaults, overrides?: UiloComponentDefaults): UiloComponentDefaults
+```
+
+| Parameter    | Type                    | Default | Description |
+| ------------ | ----------------------- | ------- | ----------- |
+| `base?`      | `UiloComponentDefaults` | `{}`    | —           |
+| `overrides?` | `UiloComponentDefaults` | `{}`    | —           |
+
+**Returns**：`UiloComponentDefaults`
 
 #### `mergeConfig`
 
@@ -125,15 +196,65 @@ useUiloLocale();
 #### `useComponentSize`
 
 ```ts
-useComponentSize<T extends string>(props: { size?: string | undefined }, allowed: readonly T[]): ComputedRef<T>
+useComponentSize<T extends string>(props: { size?: string | undefined }, allowed: readonly T[], componentName?: string): ComputedRef<T>
 ```
 
-| Parameter | Type                             | Default | Description |
-| --------- | -------------------------------- | ------- | ----------- |
-| `props`   | `{ size?: string \| undefined }` | —       | —           |
-| `allowed` | `readonly T[]`                   | —       | —           |
+| Parameter        | Type                             | Default | Description |
+| ---------------- | -------------------------------- | ------- | ----------- |
+| `props`          | `{ size?: string \| undefined }` | —       | —           |
+| `allowed`        | `readonly T[]`                   | —       | —           |
+| `componentName?` | `string`                         | —       | —           |
 
 **Returns**：`ComputedRef<T>`
+
+#### `useComponentDefaults`
+
+```ts
+useComponentDefaults<K extends string>(name: K): ComputedRef<ComponentDefaultByName<K> | undefined>
+```
+
+| Parameter | Type | Default | Description |
+| --------- | ---- | ------- | ----------- |
+| `name`    | `K`  | —       | —           |
+
+**Returns**：`ComputedRef<ComponentDefaultByName<K> | undefined>`
+
+#### `useComponentProps`
+
+```ts
+useComponentProps<P extends object>(name: string, props: P): P
+```
+
+| Parameter | Type     | Default | Description |
+| --------- | -------- | ------- | ----------- |
+| `name`    | `string` | —       | —           |
+| `props`   | `P`      | —       | —           |
+
+**Returns**：`P`
+
+#### `useComponentEvents`
+
+```ts
+useComponentEvents<K extends string>(name: K)
+```
+
+| Parameter | Type | Default | Description |
+| --------- | ---- | ------- | ----------- |
+| `name`    | `K`  | —       | —           |
+
+**Returns**：`void`
+
+#### `useComponentSlots`
+
+```ts
+useComponentSlots<K extends string>(name: K)
+```
+
+| Parameter | Type | Default | Description |
+| --------- | ---- | ------- | ----------- |
+| `name`    | `K`  | —       | —           |
+
+**Returns**：`void`
 
 ### Variables
 
@@ -174,6 +295,26 @@ useComponentSize<T extends string>(props: { size?: string | undefined }, allowed
 'sm' | 'md' | 'lg';
 ```
 
+#### `UiloComponentEventHandlers`
+
+```ts
+{
+  [K in keyof TEvents]?: TEvents[K] extends readonly unknown[]
+    ? (...args: TEvents[K]) => void
+    : (...args: unknown[]) => void;
+}
+```
+
+#### `UiloComponentDefault`
+
+| Field     | Type                                 | Default | Description |
+| --------- | ------------------------------------ | ------- | ----------- |
+| `props?`  | `Partial<TProps>`                    | `—`     | —           |
+| `events?` | `UiloComponentEventHandlers<TEmits>` | `—`     | —           |
+| `slots?`  | `Partial<TSlots>`                    | `—`     | —           |
+
+#### `UiloComponentDefaults`
+
 #### `UiloTheme`
 
 ```ts
@@ -182,16 +323,16 @@ useComponentSize<T extends string>(props: { size?: string | undefined }, allowed
 
 #### `UiloLocaleMessages`
 
-| Field         | Type                                                                                                                                                                                          | Default | Description |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `common`      | `{     close: string;     confirm: string;     cancel: string;     clear: string;     empty: string;     loading: string;     remove: string;     create: string;     moreItems: string;   }` | `—`     | —           |
-| `pagination`  | `{     previous: string;     next: string;     jumpTo: string;     page: string;     total: string;     itemsPerPage: string;   }`                                                            | `—`     | —           |
-| `tree`        | `{     expand: string;     collapse: string;   }`                                                                                                                                             | `—`     | —           |
-| `tabs`        | `{     showAll: string;     showLess: string;   }`                                                                                                                                            | `—`     | —           |
-| `upload`      | `{     click: string;     hint: string;     remove: string;   }`                                                                                                                              | `—`     | —           |
-| `image`       | `{     preview: string;   }`                                                                                                                                                                  | `—`     | —           |
-| `table`       | `{     selectAll: string;     selectRow: string;   }`                                                                                                                                         | `—`     | —           |
-| `imageViewer` | `{     close: string;     prev: string;     next: string;     zoomIn: string;     zoomOut: string;     rotate: string;     reset: string;   }`                                                | `—`     | —           |
+| Field         | Type                                                                                                                                                                                                                                      | Default | Description |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
+| `common`      | `{     close: string;     confirm: string;     cancel: string;     clear: string;     empty: string;     loading: string;     remove: string;     create: string;     increase: string;     decrease: string;     moreItems: string;   }` | `—`     | —           |
+| `pagination`  | `{     previous: string;     next: string;     jumpTo: string;     page: string;     total: string;     itemsPerPage: string;   }`                                                                                                        | `—`     | —           |
+| `tree`        | `{     expand: string;     collapse: string;   }`                                                                                                                                                                                         | `—`     | —           |
+| `tabs`        | `{     showAll: string;     showLess: string;   }`                                                                                                                                                                                        | `—`     | —           |
+| `upload`      | `{     click: string;     hint: string;     remove: string;   }`                                                                                                                                                                          | `—`     | —           |
+| `image`       | `{     preview: string;   }`                                                                                                                                                                                                              | `—`     | —           |
+| `table`       | `{     selectAll: string;     selectRow: string;   }`                                                                                                                                                                                     | `—`     | —           |
+| `imageViewer` | `{     close: string;     prev: string;     next: string;     zoomIn: string;     zoomOut: string;     rotate: string;     reset: string;   }`                                                                                            | `—`     | —           |
 
 #### `UiloConfig`
 
@@ -205,6 +346,7 @@ useComponentSize<T extends string>(props: { size?: string | undefined }, allowed
 | `theme`             | `UiloTheme`                     | `—`     | —           |
 | `overlayContainer?` | `string \| HTMLElement \| null` | `—`     | —           |
 | `tokens?`           | `TokenOverrides`                | `—`     | —           |
+| `componentsDefault` | `UiloComponentDefaults`         | `—`     | —           |
 
 #### `FormLabelPosition`
 

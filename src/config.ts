@@ -29,10 +29,10 @@ export interface UiloComponentDefault<
 
 /**
  * 组件名到默认配置的映射。
- * 组件包通过模块增强追加键；空白接口保证未安装组件时也不报错。
+ * 组件包通过模块增强追加具体键；索引签名允许未增强的组件名先通过类型检查。
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface UiloComponentDefaults {}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- 需保留可增强的空接口供组件包 declare module 追加键
+export interface UiloComponentDefaults extends Record<string, UiloComponentDefault | undefined> {}
 
 /** 读取某个组件的默认配置类型。 */
 export type UiloComponentDefaultOf<K extends keyof UiloComponentDefaults> =
@@ -51,6 +51,8 @@ export interface UiloLocaleMessages {
     loading: string;
     remove: string;
     create: string;
+    increase: string;
+    decrease: string;
     moreItems: string;
   };
   pagination: {
@@ -103,6 +105,8 @@ export const zhCN: UiloLocaleMessages = {
     loading: '加载中…',
     remove: '移除',
     create: '创建',
+    increase: '增加',
+    decrease: '减少',
     moreItems: '还有 {count} 项',
   },
   pagination: {
@@ -155,6 +159,8 @@ export const enUS: UiloLocaleMessages = {
     loading: 'Loading…',
     remove: 'Remove',
     create: 'Create',
+    increase: 'Increase',
+    decrease: 'Decrease',
     moreItems: '{count} more',
   },
   pagination: {
@@ -280,9 +286,9 @@ export const mergeComponentDefaults = (
   base: UiloComponentDefaults = {},
   overrides: UiloComponentDefaults = {},
 ): UiloComponentDefaults => {
-  const result: Record<string, UiloComponentDefault> = { ...base };
+  const result: Record<string, UiloComponentDefault | undefined> = { ...base };
   for (const [name, override] of Object.entries(overrides)) {
-    result[name] = mergeComponentDefault(result[name], override as UiloComponentDefault);
+    result[name] = mergeComponentDefault(result[name], override);
   }
   return result as UiloComponentDefaults;
 };
