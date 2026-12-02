@@ -1,6 +1,14 @@
-import { computed, inject, type ComputedRef } from 'vue';
+import { computed, getCurrentInstance, inject, type ComputedRef } from 'vue';
 
-import { UILO_CONFIG_KEY, defaultUiloConfig, resolveSize, type UiloConfig } from './config';
+import {
+  UILO_CONFIG_KEY,
+  defaultUiloConfig,
+  resolveSize,
+  type UiloComponentDefault,
+  type UiloComponentDefaultOf,
+  type UiloComponentDefaults,
+  type UiloConfig,
+} from './config';
 
 export { default as UiloConfigProvider } from './UiloConfigProvider.vue';
 export { BUTTON_GROUP_KEY } from './button-group';
@@ -14,6 +22,12 @@ export {
   zhCN,
   defaultUiloConfig,
   mergeConfig,
+  mergeComponentDefault,
+  mergeComponentDefaults,
+  type UiloComponentDefault,
+  type UiloComponentDefaultOf,
+  type UiloComponentDefaults,
+  type UiloComponentEventHandlers,
   type UiloConfig,
   type UiloLocaleMessages,
   type UiloSize,
@@ -43,4 +57,71 @@ export const useComponentSize = <T extends string>(
 ): ComputedRef<T> => {
   const config = useUiloConfig();
   return computed(() => resolveSize(props.size ?? config.value.size, allowed));
+};
+
+/** 读取组件级默认配置；未配置时返回 undefined。 */
+export const useComponentDefaults = <K extends string>(
+  name: K,
+): ComputedRef<ComponentDefaultByName<K> | undefined> => {
+  const config = useUiloConfig();
+  return computed(() => {
+    const defaults = config.value.componentsDefault as unknown as Record<
+      string,
+      UiloComponentDefault | undefined
+    >;
+    return defaults[name] as ComponentDefaultByName<K> | undefined;
+  });
+};
+
+/**
+ * 合并组件级 props 默认值。
+ * 父级显式传入的属性始终优先；其次 `componentsDefault.<组件>.props`；最后是组件内置默认值。
+ */
+export const useComponentProps = <P extends object>(name: string, props: P): P => {
+  const config = useUiloConfig();
+  const instance = getCurrentInstance();
+  return new Proxy(props, {
+    get(target, key, receiver) {
+      if (typeof key !== 'string' || isExplicitProp(instance, key)) {
+        return Reflect.get(target, key, receiver);
+      }
+      const defaults = config.value.componentsDefault as unknown as Record<
+        string,
+        UiloComponentDefault | undefined
+      >;
+      const configured = defaults[name]?.props as Record<string, unknown> | undefined;
+      if (configured && key in configured && configured[key] !== undefined) {
+        return configured[key];
+      }
+      return Reflect.get(target, key, receiver);
+    },
+  });
+};
+
+/** 读取组件级默认事件处理器；组件在 emit 时一并调用。 */
+export const useComponentEvents = <K extends string>(name: K) => {
+  const defaults = useComponentDefaults(name);
+  return computed(() => defaults.value?.events);
+};
+
+/** 读取组件级默认插槽内容；组件在渲染时优先使用父级同名插槽。 */
+export const useComponentSlots = <K extends string>(name: K) => {
+  const defaults = useComponentDefaults(name);
+  return computed(() => defaults.value?.slots);
+};
+
+type ComponentDefaultByName<K extends string> = K extends keyof UiloComponentDefaults
+  ? UiloComponentDefaults[K]
+  : UiloComponentDefault;
+
+const toKebabCase = (value: string): string =>
+  value.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
+
+/** 判断属性是否由父级显式传入，兼容 camelCase 与 kebab-case 两种写法。 */
+const isExplicitProp = (
+  instance: ReturnType<typeof getCurrentInstance>,
+  name: string,
+): boolean => {
+  const raw = instance?.vnode.props;
+  return Boolean(raw && (name in raw || toKebabCase(name) in raw));
 };

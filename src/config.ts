@@ -3,6 +3,41 @@ import type { ComputedRef, InjectionKey } from 'vue';
 
 export type UiloSize = 'sm' | 'md' | 'lg';
 
+/** 组件事件的处理器映射：元组参数展开为函数签名。 */
+export type UiloComponentEventHandlers<TEvents> = {
+  [K in keyof TEvents]?: TEvents[K] extends readonly unknown[]
+    ? (...args: TEvents[K]) => void
+    : (...args: unknown[]) => void;
+};
+
+/**
+ * 单个组件的全局默认配置。
+ * 各组件包通过 `declare module` 增强 `UiloComponentDefaults` 获得类型提示。
+ */
+export interface UiloComponentDefault<
+  TProps extends object = object,
+  TEmits extends object = object,
+  TSlots extends object = object,
+> {
+  /** 组件实例未显式传入时使用的 props 默认值。 */
+  props?: Partial<TProps>;
+  /** 组件实例未监听时仍执行的默认事件处理器。 */
+  events?: UiloComponentEventHandlers<TEmits>;
+  /** 组件实例未提供同名插槽时使用的默认插槽内容。 */
+  slots?: Partial<TSlots>;
+}
+
+/**
+ * 组件名到默认配置的映射。
+ * 组件包通过模块增强追加键；空白接口保证未安装组件时也不报错。
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface UiloComponentDefaults {}
+
+/** 读取某个组件的默认配置类型。 */
+export type UiloComponentDefaultOf<K extends keyof UiloComponentDefaults> =
+  UiloComponentDefaults[K];
+
 export type UiloTheme = 'light' | 'dark' | 'system';
 
 /** 组件内置文案；与 @uilo/kit-i18n 一致使用对象访问，不使用字符串 key。 */
@@ -185,6 +220,11 @@ export interface UiloConfig {
   overlayContainer?: string | HTMLElement | null;
   /** 统一 token 覆盖：键可写完整变量名或省略 --uilo- 前缀。 */
   tokens?: TokenOverrides;
+  /**
+   * 按组件名声明的全局默认配置，如 `componentsDefault.UButton.props.variant`。
+   * 允许为空；未声明的组件回退到组件内置默认值。
+   */
+  componentsDefault: UiloComponentDefaults;
 }
 
 export const defaultUiloConfig: UiloConfig = {
@@ -195,6 +235,7 @@ export const defaultUiloConfig: UiloConfig = {
   classPrefix: 'u',
   theme: 'light',
   overlayContainer: null,
+  componentsDefault: {},
 };
 
 export const UILO_CONFIG_KEY: InjectionKey<ComputedRef<UiloConfig>> = Symbol.for('uilo-config');
@@ -218,6 +259,34 @@ export interface FormContext {
 /** 表单布局上下文 key，跨包共享同一个 Symbol。 */
 export const FORM_CONTEXT_KEY: InjectionKey<FormContext> = Symbol.for('uilo-form');
 
+/** 合并单个组件的默认配置：props/events/slots 逐项覆盖，其余字段整体覆盖。 */
+export const mergeComponentDefault = (
+  base: UiloComponentDefault | undefined,
+  overrides: UiloComponentDefault | undefined,
+): UiloComponentDefault => {
+  if (!base) return overrides ?? {};
+  if (!overrides) return base;
+  return {
+    ...base,
+    ...overrides,
+    props: { ...base.props, ...overrides.props },
+    events: { ...base.events, ...overrides.events },
+    slots: { ...base.slots, ...overrides.slots },
+  };
+};
+
+/** 逐个组件合并默认配置，供嵌套 Provider 继承并覆盖。 */
+export const mergeComponentDefaults = (
+  base: UiloComponentDefaults = {},
+  overrides: UiloComponentDefaults = {},
+): UiloComponentDefaults => {
+  const result: Record<string, UiloComponentDefault> = { ...base };
+  for (const [name, override] of Object.entries(overrides)) {
+    result[name] = mergeComponentDefault(result[name], override as UiloComponentDefault);
+  }
+  return result as UiloComponentDefaults;
+};
+
 /** 逐层覆盖配置；`localeName` 切换且未显式传 `locale` 时使用内置语言包。 */
 export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {}): UiloConfig => {
   const localeName = overrides.localeName ?? base.localeName;
@@ -226,7 +295,11 @@ export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {
     (overrides.localeName && overrides.localeName !== base.localeName
       ? (locales[localeName] ?? base.locale)
       : base.locale);
-  return { ...base, ...overrides, locale, localeName };
+  const componentsDefault = mergeComponentDefaults(
+    base.componentsDefault,
+    overrides.componentsDefault ?? {},
+  );
+  return { ...base, ...overrides, locale, localeName, componentsDefault };
 };
 
 /** 把任意尺寸收敛到组件支持的集合，未知时回退 md。 */
