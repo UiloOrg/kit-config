@@ -216,8 +216,6 @@ export interface UiloConfig {
   localeName: string;
   /** 组件默认密度，默认 `md`。 */
   size: UiloSize;
-  /** 全局层级基线，浮层按此递增。 */
-  zIndex: number;
   /** CSS 类名前缀，默认 `u`。 */
   classPrefix: string;
   /** 主题模式；`system` 跟随系统。 */
@@ -237,7 +235,6 @@ export const defaultUiloConfig: UiloConfig = {
   locale: zhCN,
   localeName: 'zh-CN',
   size: 'md',
-  zIndex: 2000,
   classPrefix: 'u',
   theme: 'light',
   overlayContainer: null,

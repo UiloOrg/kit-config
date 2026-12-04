@@ -116,7 +116,6 @@ const custom = {
 | `locale`            | `zhCN`  |
 | `localeName`        | `zh-CN` |
 | `size`              | `md`    |
-| `zIndex`            | `2000`  |
 | `classPrefix`       | `u`     |
 | `theme`             | `light` |
 | `componentsDefault` | `{}`    |
@@ -382,7 +381,6 @@ useComponentSlots<K extends string>(name: K)
 | `locale`            | `UiloLocaleMessages`            | `—`    | 组件内置文案语言包，默认 `zhCN`。                                                                                       |
 | `localeName`        | `string`                        | `—`    | 语言标识，用于 `<html lang>` 等场景，默认 `zh-CN`。                                                                     |
 | `size`              | `UiloSize`                      | `—`    | 组件默认密度，默认 `md`。                                                                                               |
-| `zIndex`            | `number`                        | `—`    | 全局层级基线，浮层按此递增。                                                                                            |
 | `classPrefix`       | `string`                        | `—`    | CSS 类名前缀，默认 `u`。                                                                                                |
 | `theme`             | `UiloTheme`                     | `—`    | 主题模式；`system` 跟随系统。                                                                                           |
 | `overlayContainer?` | `string \| HTMLElement \| null` | `—`    | 全局浮层挂载点；元素、选择器或 null（自动管理 overlay 根节点）。                                                        |

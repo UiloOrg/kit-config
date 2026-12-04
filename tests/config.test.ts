@@ -23,18 +23,14 @@ const Reader = defineComponent({
   setup() {
     const config = useUiloConfig();
     const { locale, localeName } = useUiloLocale();
-    return () =>
-      h(
-        'div',
-        `${localeName.value}|${locale.value.common.close}|${config.value.size}|${config.value.zIndex}`,
-      );
+    return () => h('div', `${localeName.value}|${locale.value.common.close}|${config.value.size}`);
   },
 });
 
 describe('全局配置', () => {
   it('未包裹 Provider 时使用默认值', () => {
     const wrapper = mount(Reader);
-    expect(wrapper.text()).toBe('zh-CN|关闭|md|2000');
+    expect(wrapper.text()).toBe('zh-CN|关闭|md');
   });
 
   it('覆盖语言包与密度', () => {
@@ -42,7 +38,7 @@ describe('全局配置', () => {
       props: { config: { locale: enUS, localeName: 'en-US', size: 'lg' } },
       slots: { default: () => h(Reader) },
     });
-    expect(wrapper.text()).toContain('en-US|Close|lg|2000');
+    expect(wrapper.text()).toContain('en-US|Close|lg');
   });
 
   it('只切换语言标识时自动使用内置语言包', () => {
@@ -61,13 +57,13 @@ describe('全局配置', () => {
 
   it('嵌套 Provider 继承并覆盖', () => {
     const wrapper = mount(UiloConfigProvider, {
-      props: { config: { locale: enUS, localeName: 'en-US', zIndex: 3000 } },
+      props: { config: { locale: enUS, localeName: 'en-US' } },
       slots: {
         default: () =>
           h(UiloConfigProvider, { config: { size: 'sm' } }, { default: () => h(Reader) }),
       },
     });
-    expect(wrapper.text()).toContain('en-US|Close|sm|3000');
+    expect(wrapper.text()).toContain('en-US|Close|sm');
   });
 
   it('默认配置是中文与 md', () => {

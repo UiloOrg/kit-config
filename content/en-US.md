@@ -99,7 +99,6 @@ Use `@uilo/kit-i18n` for application copy; component built-in messages come from
 | `locale`            | `zhCN`  |
 | `localeName`        | `zh-CN` |
 | `size`              | `md`    |
-| `zIndex`            | `2000`  |
 | `classPrefix`       | `u`     |
 | `theme`             | `light` |
 | `componentsDefault` | `{}`    |
