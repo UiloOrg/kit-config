@@ -1,7 +1,23 @@
-import type { TokenOverrides } from '@uilo/kit-tokens';
-import type { ComputedRef, InjectionKey } from 'vue';
+import { DEFAULT_UILO_STYLE_MODE, type UiloStyleMode } from '@uilo/kit-style';
+
+import type { ThemePreference, TokenOverrides, SetTokenOverrides } from '@uilo/kit-tokens';
+import type { InjectionKey } from 'vue';
+
+export type { UiloStyleMode } from '@uilo/kit-style';
 
 export type UiloSize = 'sm' | 'md' | 'lg';
+
+/** 选择类组件的移动面板模式。 */
+export type MobileMode = 'auto' | 'popover' | 'sheet';
+
+/** 选择类组件共享的移动模式配置。 */
+export interface UPickerProps {
+  /**
+   * 统一移动面板模式；组件显式 `mobileMode` 优先。
+   * @default 'auto'
+   */
+  mobileMode?: MobileMode;
+}
 
 /** 组件事件的处理器映射：元组参数展开为函数签名。 */
 export type UiloComponentEventHandlers<TEvents> = {
@@ -31,14 +47,17 @@ export interface UiloComponentDefault<
  * 组件名到默认配置的映射。
  * 组件包通过模块增强追加具体键；索引签名允许未增强的组件名先通过类型检查。
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- 需保留可增强的空接口供组件包 declare module 追加键
-export interface UiloComponentDefaults extends Record<string, UiloComponentDefault | undefined> {}
+export interface UiloComponentDefaults extends Record<string, UiloComponentDefault | undefined> {
+  /** 选择类组件共享的移动面板配置命名空间（非 UI 组件）。 */
+  UPicker?: UiloComponentDefault<UPickerProps>;
+}
 
 /** 读取某个组件的默认配置类型。 */
 export type UiloComponentDefaultOf<K extends keyof UiloComponentDefaults> =
   UiloComponentDefaults[K];
 
-export type UiloTheme = 'light' | 'dark' | 'system';
+/** 主题模式；与 `@uilo/kit-tokens` 的 `ThemePreference` 同源，不重复定义取值。 */
+export type UiloTheme = ThemePreference;
 
 /** 组件内置文案；与 @uilo/kit-i18n 一致使用对象访问，不使用字符串 key。 */
 export interface UiloLocaleMessages {
@@ -47,6 +66,7 @@ export interface UiloLocaleMessages {
     confirm: string;
     cancel: string;
     clear: string;
+    back: string;
     empty: string;
     loading: string;
     remove: string;
@@ -54,6 +74,9 @@ export interface UiloLocaleMessages {
     increase: string;
     decrease: string;
     moreItems: string;
+    select: string;
+    search: string;
+    collapse: string;
   };
   pagination: {
     previous: string;
@@ -82,6 +105,7 @@ export interface UiloLocaleMessages {
   table: {
     selectAll: string;
     selectRow: string;
+    sort: string;
   };
   imageViewer: {
     close: string;
@@ -101,6 +125,7 @@ export const zhCN: UiloLocaleMessages = {
     confirm: '确认',
     cancel: '取消',
     clear: '清除',
+    back: '返回',
     empty: '暂无数据',
     loading: '加载中…',
     remove: '移除',
@@ -108,6 +133,9 @@ export const zhCN: UiloLocaleMessages = {
     increase: '增加',
     decrease: '减少',
     moreItems: '还有 {count} 项',
+    select: '请选择',
+    search: '搜索',
+    collapse: '收起',
   },
   pagination: {
     previous: '上一页',
@@ -136,6 +164,7 @@ export const zhCN: UiloLocaleMessages = {
   table: {
     selectAll: '全选',
     selectRow: '选择行',
+    sort: '排序',
   },
   imageViewer: {
     close: '关闭',
@@ -155,6 +184,7 @@ export const enUS: UiloLocaleMessages = {
     confirm: 'Confirm',
     cancel: 'Cancel',
     clear: 'Clear',
+    back: 'Back',
     empty: 'No data',
     loading: 'Loading…',
     remove: 'Remove',
@@ -162,6 +192,9 @@ export const enUS: UiloLocaleMessages = {
     increase: 'Increase',
     decrease: 'Decrease',
     moreItems: '{count} more',
+    select: 'Select',
+    search: 'Search',
+    collapse: 'Collapse',
   },
   pagination: {
     previous: 'Previous page',
@@ -190,6 +223,7 @@ export const enUS: UiloLocaleMessages = {
   table: {
     selectAll: 'Select all',
     selectRow: 'Select row',
+    sort: 'Sort',
   },
   imageViewer: {
     close: 'Close',
@@ -220,6 +254,10 @@ export interface UiloConfig {
   classPrefix: string;
   /** 主题模式；`system` 跟随系统。 */
   theme: UiloTheme;
+  /** 品牌主题标识；写入 `data-brand`，`null` 表示默认品牌。 */
+  brand?: string | null;
+  /** 初始化样式作用域；默认 `scoped`，只影响 Uilo 组件。 */
+  style: UiloStyleMode;
   /** 全局浮层挂载点；元素、选择器或 null（自动管理 overlay 根节点）。 */
   overlayContainer?: string | HTMLElement | null;
   /** 统一 token 覆盖：键可写完整变量名或省略 --uilo- 前缀。 */
@@ -231,17 +269,22 @@ export interface UiloConfig {
   componentsDefault: UiloComponentDefaults;
 }
 
+/** 配置补丁：tokens 允许 null 表示移除父级覆盖。 */
+export type UiloConfigPatch = Omit<Partial<UiloConfig>, 'tokens'> & {
+  tokens?: SetTokenOverrides;
+};
+
 export const defaultUiloConfig: UiloConfig = {
   locale: zhCN,
   localeName: 'zh-CN',
   size: 'md',
   classPrefix: 'u',
   theme: 'light',
+  brand: null,
+  style: DEFAULT_UILO_STYLE_MODE,
   overlayContainer: null,
   componentsDefault: {},
 };
-
-export const UILO_CONFIG_KEY: InjectionKey<ComputedRef<UiloConfig>> = Symbol.for('uilo-config');
 
 /** 表单标签位置：上下、左右、行内。 */
 export type FormLabelPosition = 'top' | 'left' | 'inline';
@@ -261,6 +304,31 @@ export interface FormContext {
 
 /** 表单布局上下文 key，跨包共享同一个 Symbol。 */
 export const FORM_CONTEXT_KEY: InjectionKey<FormContext> = Symbol.for('uilo-form');
+
+/** 合并 token 覆盖补丁：保留 null（表示显式移除父级覆盖）。 */
+const mergeTokenPatches = (
+  base: SetTokenOverrides = {},
+  patch: SetTokenOverrides = {},
+): SetTokenOverrides => {
+  const result: SetTokenOverrides = { ...base };
+  for (const [name, value] of Object.entries(patch)) {
+    if (value !== undefined) result[name] = value;
+  }
+  return result;
+};
+
+/** 把 token 补丁解析为有效覆盖：null 删除该键。 */
+export const mergeTokenOverrides = (
+  base: TokenOverrides = {},
+  overrides: SetTokenOverrides = {},
+): TokenOverrides => {
+  const result: Record<string, string | undefined> = { ...base };
+  for (const [name, value] of Object.entries(overrides)) {
+    if (value === null) Reflect.deleteProperty(result, name);
+    else if (value !== undefined) result[name] = value;
+  }
+  return result as TokenOverrides;
+};
 
 /** 合并单个组件的默认配置：props/events/slots 逐项覆盖，其余字段整体覆盖。 */
 export const mergeComponentDefault = (
@@ -291,7 +359,7 @@ export const mergeComponentDefaults = (
 };
 
 /** 逐层覆盖配置；`localeName` 切换且未显式传 `locale` 时使用内置语言包。 */
-export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {}): UiloConfig => {
+export const mergeConfig = (base: UiloConfig, overrides: UiloConfigPatch = {}): UiloConfig => {
   const localeName = overrides.localeName ?? base.localeName;
   const locale =
     overrides.locale ??
@@ -302,7 +370,33 @@ export const mergeConfig = (base: UiloConfig, overrides: Partial<UiloConfig> = {
     base.componentsDefault,
     overrides.componentsDefault ?? {},
   );
-  return { ...base, ...overrides, locale, localeName, componentsDefault };
+  const tokens =
+    overrides.tokens === undefined
+      ? base.tokens
+      : mergeTokenOverrides(base.tokens, overrides.tokens as SetTokenOverrides);
+  return { ...base, ...overrides, locale, localeName, componentsDefault, tokens };
+};
+
+/** 合并配置覆盖：顶层字段替换，componentsDefault 与 tokens 深合并。 */
+export const mergeConfigOverrides = (
+  base: UiloConfigPatch = {},
+  patch: UiloConfigPatch = {},
+): UiloConfigPatch => {
+  const next: UiloConfigPatch = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (key === 'componentsDefault') {
+      next.componentsDefault = mergeComponentDefaults(
+        base.componentsDefault,
+        value as UiloComponentDefaults,
+      );
+    } else if (key === 'tokens') {
+      next.tokens = mergeTokenPatches(base.tokens, value as SetTokenOverrides);
+    } else {
+      (next as Record<string, unknown>)[key] = value;
+    }
+  }
+  return next;
 };
 
 /** 把任意尺寸收敛到组件支持的集合，未知时回退 md。 */

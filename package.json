@@ -34,8 +34,8 @@
   },
   "devDependencies": {
     "@uilo/cli-config": "^0.1.2",
-    "@uilo/cli-rules": "^0.1.0",
-    "@uilo/lint-config": "^0.1.1",
+    "@uilo/cli-rules": "^0.1.5",
+    "@uilo/lint-config": "^0.1.4",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitest/browser": "2.1.9",
     "@vue/test-utils": "^2.4.6",
@@ -57,8 +57,8 @@
   "prettier": "@uilo/lint-config/prettier",
   "dependencies": {
     "@uilo/kit-overlay": "^0.1.0",
-    "@uilo/kit-tokens": "^0.1.1",
-    "@uilo/kit-style": "^0.1.0"
+    "@uilo/kit-style": "^0.1.0",
+    "@uilo/kit-tokens": "^0.1.1"
   },
   "repository": {
     "type": "git",
@@ -68,10 +68,6 @@
     "access": "restricted"
   },
   "uilo": {
-    "titles": {
-      "zh-CN": "全局配置",
-      "en-US": "Global config"
-    },
     "readmeBanner": {
       "light": "./assets/uilo-kit-lockup.svg",
       "dark": "./assets/uilo-kit-lockup-dark.svg",

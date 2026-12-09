@@ -1,19 +1,25 @@
-import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
-import { describe, expect, it } from 'vitest';
+/* eslint-disable vue/one-component-per-file -- 测试内定义多个局部组件 */
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { createApp, defineComponent, h, nextTick } from 'vue';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { getDefaultOverlayContainer } from '@uilo/kit-overlay';
+import { getStyleMode } from '@uilo/kit-style';
 
+import * as kitConfig from '../src';
 import {
   UiloConfigProvider,
+  createUiloConfig,
   defaultUiloConfig,
   enUS,
   mergeComponentDefaults,
   mergeConfig,
+  uiloConfig,
   useComponentDefaults,
   useComponentEvents,
   useComponentProps,
   useComponentSlots,
+  useMobileMode,
   useUiloConfig,
   useUiloLocale,
   zhCN,
@@ -25,6 +31,23 @@ const Reader = defineComponent({
     const { locale, localeName } = useUiloLocale();
     return () => h('div', `${localeName.value}|${locale.value.common.close}|${config.value.size}`);
   },
+});
+
+const root = (): HTMLElement => document.documentElement;
+
+const clearHost = (): void => {
+  root().removeAttribute('data-uilo-style');
+  root().removeAttribute('data-theme');
+  root().removeAttribute('data-theme-preference');
+  root().removeAttribute('data-brand');
+  root().removeAttribute('style');
+};
+
+enableAutoUnmount(afterEach);
+
+afterEach(() => {
+  uiloConfig.reset();
+  clearHost();
 });
 
 describe('全局配置', () => {
@@ -74,6 +97,44 @@ describe('全局配置', () => {
 
   it('componentsDefault 默认为空', () => {
     expect(defaultUiloConfig.componentsDefault).toEqual({});
+  });
+
+  it('uiloConfig.set 在没有 Provider 时生效并可 reset', () => {
+    uiloConfig.set({ size: 'sm', localeName: 'en-US' });
+    const wrapper = mount(Reader);
+    expect(wrapper.text()).toBe('en-US|Close|sm');
+    uiloConfig.reset();
+    expect(uiloConfig.value.size).toBe('md');
+  });
+
+  it('useUiloConfig 暴露作用域写法', () => {
+    const config = createUiloConfig({ size: 'sm' });
+    expect(config.value.size).toBe('sm');
+    config.set({ size: 'lg' });
+    expect(config.get().size).toBe('lg');
+    config.reset();
+    expect(config.value.size).toBe('md');
+    config.dispose();
+  });
+
+  it('支持 app.use(config) 安装并注入最近实例', () => {
+    const config = createUiloConfig({ size: 'lg' });
+    const Consumer = defineComponent({
+      setup() {
+        const resolved = useUiloConfig();
+        return () => h('div', resolved.value.size);
+      },
+    });
+    const app = createApp(Consumer);
+    app.use(config);
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    app.mount(host);
+    expect(host.textContent).toBe('lg');
+    expect(getStyleMode()).toBe('scoped');
+    app.unmount();
+    config.dispose();
+    host.remove();
   });
 });
 
@@ -175,7 +236,105 @@ describe('组件级默认配置', () => {
   });
 });
 
-describe('全局浮层挂载点', () => {
+describe('配置实例与作用域', () => {
+  it('subscribe 订阅有效配置变化', () => {
+    const config = createUiloConfig({ size: 'sm' });
+    const changes: string[] = [];
+    const stop = config.subscribe((next, prev) => changes.push(`${prev.size}->${next.size}`));
+    config.set({ size: 'lg' });
+    stop();
+    config.set({ size: 'md' });
+    expect(changes).toEqual(['sm->lg']);
+    config.dispose();
+  });
+
+  it('子作用域继承并可 reset 回退父级', () => {
+    const parent = createUiloConfig({ size: 'sm' });
+    const child = createUiloConfig({ size: 'lg' }, { parent });
+    expect(child.value.size).toBe('lg');
+    child.reset();
+    expect(child.value.size).toBe('sm');
+    child.dispose();
+    parent.dispose();
+  });
+
+  it('父实例晚于子作用域注册时仍保持层级优先级', () => {
+    const parent = createUiloConfig();
+    const child = createUiloConfig({ theme: 'light' }, { parent });
+    expect(root().dataset.theme).toBe('light');
+    parent.set({ theme: 'dark' });
+    expect(root().dataset.theme).toBe('light');
+    child.dispose();
+    expect(root().dataset.theme).toBe('dark');
+    parent.dispose();
+  });
+
+  it('tokens 逐层合并并支持 null 移除父级覆盖', () => {
+    const parent = createUiloConfig({ tokens: { 'radius-md': '8px' } });
+    const child = createUiloConfig({ tokens: { 'radius-md': null } }, { parent });
+    expect(child.value.tokens?.['radius-md']).toBeUndefined();
+    child.dispose();
+    expect(parent.value.tokens?.['radius-md']).toBe('8px');
+    parent.dispose();
+  });
+
+  it('支持自定义根元素并在 dispose 后恢复', () => {
+    const host = document.createElement('div');
+    host.style.setProperty('--uilo-radius-md', '3px');
+    const config = createUiloConfig({ tokens: { 'radius-md': '9px' } }, { root: host });
+    expect(host.style.getPropertyValue('--uilo-radius-md')).toBe('9px');
+    config.dispose();
+    expect(host.style.getPropertyValue('--uilo-radius-md')).toBe('3px');
+  });
+
+  it('不在 config 包重新导出底层 setter', () => {
+    for (const name of ['setTheme', 'setBrand', 'setTokens', 'applyTokens', 'setStyleMode']) {
+      expect(name in kitConfig).toBe(false);
+    }
+  });
+});
+
+describe('Provider 响应式更新', () => {
+  it('props.config 变化后重新计算', async () => {
+    const Host = defineComponent({
+      props: { config: { type: Object, required: true } },
+      setup(props) {
+        return () => h(UiloConfigProvider, { config: props.config }, { default: () => h(Reader) });
+      },
+    });
+    const wrapper = mount(Host, { props: { config: { size: 'sm' } } });
+    expect(wrapper.text()).toContain('|sm');
+    await wrapper.setProps({ config: { size: 'lg' } });
+    await nextTick();
+    expect(wrapper.text()).toContain('|lg');
+    wrapper.unmount();
+  });
+
+  it('父 Provider 主题变化会传递到子 Provider', async () => {
+    const Host = defineComponent({
+      props: { theme: { type: String, required: true } },
+      setup(props) {
+        return () =>
+          h(
+            UiloConfigProvider,
+            { config: { theme: props.theme } },
+            {
+              default: () =>
+                h(UiloConfigProvider, { config: {} }, { default: () => h('div', 'content') }),
+            },
+          );
+      },
+    });
+    const wrapper = mount(Host, { props: { theme: 'dark' } });
+    expect(root().dataset.theme).toBe('dark');
+    await wrapper.setProps({ theme: 'light' });
+    await nextTick();
+    expect(root().dataset.theme).toBe('light');
+    wrapper.unmount();
+  });
+});
+
+describe('浮层与样式副作用', () => {
   it('Provider 可配置全局挂载点并在卸载后恢复', () => {
     const target = document.createElement('div');
     document.body.appendChild(target);
@@ -186,10 +345,135 @@ describe('全局浮层挂载点', () => {
     expect(getDefaultOverlayContainer()).toBe(target);
     wrapper.unmount();
     expect(getDefaultOverlayContainer()).toBeNull();
+    target.remove();
   });
 
+  it('默认使用 scoped，不初始化宿主站点', () => {
+    expect(defaultUiloConfig.style).toBe('scoped');
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: {} },
+      slots: { default: () => h('div') },
+    });
+    expect(root().dataset.uiloStyle).toBe('scoped');
+    wrapper.unmount();
+    expect(root().hasAttribute('data-uilo-style')).toBe(false);
+  });
+
+  it('可在 config 中开启全局初始化并在卸载后恢复', () => {
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { style: 'global' } },
+      slots: { default: () => h('div') },
+    });
+    expect(root().dataset.uiloStyle).toBe('global');
+    wrapper.unmount();
+    expect(root().hasAttribute('data-uilo-style')).toBe(false);
+  });
+
+  it('显式主题与品牌写入根元素并在卸载后恢复', () => {
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { theme: 'dark', brand: 'acme' } },
+      slots: { default: () => h('div') },
+    });
+    expect(root().dataset.theme).toBe('dark');
+    expect(root().dataset.brand).toBe('acme');
+    wrapper.unmount();
+    expect(root().hasAttribute('data-theme')).toBe(false);
+    expect(root().hasAttribute('data-brand')).toBe(false);
+  });
+
+  it('未显式配置主题时不覆盖宿主主题', () => {
+    root().dataset.theme = 'dark';
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { tokens: { 'radius-md': '8px' } } },
+      slots: { default: () => h('div') },
+    });
+    expect(root().dataset.theme).toBe('dark');
+    wrapper.unmount();
+    expect(root().dataset.theme).toBe('dark');
+  });
+
+  it('tokens 在卸载后恢复宿主内联值', () => {
+    root().style.setProperty('--uilo-radius-md', '2px');
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { tokens: { 'radius-md': '8px' } } },
+      slots: { default: () => h('div') },
+    });
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('8px');
+    wrapper.unmount();
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('2px');
+  });
+
+  it('嵌套 tokens 覆盖后逐层回退', () => {
+    const Child = defineComponent({
+      setup() {
+        return () =>
+          h(
+            UiloConfigProvider,
+            { config: { tokens: { 'radius-md': '10px' } } },
+            { default: () => h('div') },
+          );
+      },
+    });
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { tokens: { 'radius-md': '8px' } } },
+      slots: { default: () => h(Child) },
+    });
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('10px');
+    wrapper.unmount();
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('');
+  });
+});
+
+describe('选择类移动模式', () => {
+  const ModeReader = defineComponent({
+    props: { mobileMode: { type: String, default: undefined } },
+    setup(props) {
+      const mode = useMobileMode(
+        () => props.mobileMode as 'auto' | 'popover' | 'sheet' | undefined,
+      );
+      return () => h('div', mode.value);
+    },
+  });
+
+  it('默认 auto，UPicker 配置统一生效', () => {
+    const plain = mount(ModeReader);
+    expect(plain.text()).toBe('auto');
+
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { UPicker: { props: { mobileMode: 'sheet' } } } } },
+      slots: { default: () => h(ModeReader) },
+    });
+    expect(wrapper.text()).toBe('sheet');
+  });
+
+  it('组件显式值优先于 UPicker 配置', () => {
+    const wrapper = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { UPicker: { props: { mobileMode: 'sheet' } } } } },
+      slots: { default: () => h(ModeReader, { mobileMode: 'popover' }) },
+    });
+    expect(wrapper.text()).toBe('popover');
+  });
+});
+
+describe('接口与语言包', () => {
   it('表格内置无障碍文案随语言包切换', () => {
     expect(zhCN.table.selectAll).toBe('全选');
     expect(enUS.table.selectRow).toBe('Select row');
+  });
+
+  it('set 是当前作用域修改，不泄漏到父级', () => {
+    const parent = createUiloConfig({ size: 'sm' });
+    const child = createUiloConfig({}, { parent });
+    child.set({ size: 'lg' });
+    expect(parent.value.size).toBe('sm');
+    child.dispose();
+    parent.dispose();
+  });
+
+  it('reset 清理当前作用域覆盖', () => {
+    const config = createUiloConfig({ size: 'sm' });
+    config.reset();
+    expect(config.value.size).toBe('md');
+    config.dispose();
   });
 });

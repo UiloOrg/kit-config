@@ -1,0 +1,4 @@
+{
+  "meta.title": "Global config",
+  "meta.description": "Global frontend configuration for Uilo: application config instances, provider scopes, component defaults, and built-in locale messages."
+}

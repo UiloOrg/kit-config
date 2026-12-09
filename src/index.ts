@@ -1,19 +1,28 @@
-import { computed, getCurrentInstance, inject, type ComputedRef } from 'vue';
+import { computed, getCurrentInstance } from 'vue';
 
 import {
-  UILO_CONFIG_KEY,
-  defaultUiloConfig,
   resolveSize,
+  type MobileMode,
   type UiloComponentDefault,
   type UiloComponentDefaults,
-  type UiloConfig,
 } from './config';
+import { useUiloConfig as useUiloConfigForScope } from './config-api';
+
+import type { ComputedRef } from 'vue';
 
 export { default as UiloConfigProvider } from './UiloConfigProvider.vue';
+export {
+  UILO_CONFIG_KEY,
+  createUiloConfig,
+  uiloConfig,
+  useUiloConfig,
+  type UiloConfigApi,
+  type UiloConfigOptions,
+} from './config-api';
+export { readInputMode, useInputMode, type InputMode } from './input-mode';
 export { BUTTON_GROUP_KEY } from './button-group';
 export type { ButtonGroupContext, ButtonGroupSize, ButtonGroupVariant } from './button-group';
 export {
-  UILO_CONFIG_KEY,
   FORM_CONTEXT_KEY,
   resolveSize,
   enUS,
@@ -27,21 +36,21 @@ export {
   type UiloComponentDefaults,
   type UiloComponentEventHandlers,
   type UiloConfig,
+  type UiloConfigPatch,
+  type MobileMode,
+  type UPickerProps,
   type UiloLocaleMessages,
   type UiloSize,
+  type UiloStyleMode,
   type UiloTheme,
   type FormContext,
   type FormLabelAlign,
   type FormLabelPosition,
 } from './config';
 
-/** 读取最近的全局配置；未包裹 Provider 时返回默认配置。 */
-export const useUiloConfig = (): ComputedRef<UiloConfig> =>
-  inject(UILO_CONFIG_KEY, null) ?? computed(() => defaultUiloConfig);
-
 /** 读取组件内置文案语言包与语言标识。 */
 export const useUiloLocale = () => {
-  const config = useUiloConfig();
+  const config = useUiloConfigForScope();
   return {
     locale: computed(() => config.value.locale),
     localeName: computed(() => config.value.localeName),
@@ -54,7 +63,7 @@ export const useComponentSize = <T extends string>(
   allowed: readonly T[],
   componentName?: string,
 ): ComputedRef<T> => {
-  const config = useUiloConfig();
+  const config = useUiloConfigForScope();
   const instance = getCurrentInstance();
   return computed(() => {
     const name = componentName ?? (instance?.type as { __name?: string } | null)?.__name;
@@ -70,7 +79,7 @@ export const useComponentSize = <T extends string>(
 export const useComponentDefaults = <K extends string>(
   name: K,
 ): ComputedRef<ComponentDefaultByName<K> | undefined> => {
-  const config = useUiloConfig();
+  const config = useUiloConfigForScope();
   return computed(() => {
     const defaults = config.value.componentsDefault as unknown as Record<
       string,
@@ -80,12 +89,18 @@ export const useComponentDefaults = <K extends string>(
   });
 };
 
+/** 解析选择类组件的移动面板模式：显式值 > `componentsDefault.UPicker` > auto。 */
+export const useMobileMode = (mode?: () => MobileMode | undefined): ComputedRef<MobileMode> => {
+  const defaults = useComponentDefaults('UPicker');
+  return computed(() => mode?.() ?? defaults.value?.props?.mobileMode ?? 'auto');
+};
+
 /**
  * 合并组件级 props 默认值。
  * 父级显式传入的属性始终优先；其次 `componentsDefault.<组件>.props`；最后是组件内置默认值。
  */
 export const useComponentProps = <P extends object>(name: string, props: P): P => {
-  const config = useUiloConfig();
+  const config = useUiloConfigForScope();
   const instance = getCurrentInstance();
   return new Proxy(props, {
     get(target, key, receiver) {
@@ -110,10 +125,7 @@ export const useComponentEvents = <K extends string>(name: K) => {
   const defaults = useComponentDefaults(name);
   return computed<Record<string, ((...args: unknown[]) => void) | undefined>>(
     () =>
-      (defaults.value?.events ?? {}) as Record<
-        string,
-        ((...args: unknown[]) => void) | undefined
-      >,
+      (defaults.value?.events ?? {}) as Record<string, ((...args: unknown[]) => void) | undefined>,
   );
 };
 
