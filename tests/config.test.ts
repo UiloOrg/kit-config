@@ -1,7 +1,7 @@
 /* eslint-disable vue/one-component-per-file -- 测试内定义多个局部组件 */
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createApp, defineComponent, h, nextTick } from 'vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getDefaultOverlayContainer } from '@uilo/kit-overlay';
 import { getStyleMode } from '@uilo/kit-style';
@@ -14,10 +14,12 @@ import {
   enUS,
   mergeComponentDefaults,
   mergeConfig,
+  resolveSize,
   uiloConfig,
   useComponentDefaults,
   useComponentEvents,
   useComponentProps,
+  useComponentSize,
   useComponentSlots,
   useMobileMode,
   useUiloConfig,
@@ -46,6 +48,7 @@ const clearHost = (): void => {
 enableAutoUnmount(afterEach);
 
 afterEach(() => {
+  vi.restoreAllMocks();
   uiloConfig.reset();
   clearHost();
 });
@@ -475,5 +478,194 @@ describe('接口与语言包', () => {
     config.reset();
     expect(config.value.size).toBe('md');
     config.dispose();
+  });
+});
+
+describe('覆盖率补齐', () => {
+  it('persistThemeKey 写入 localStorage 并在 reset 与 dispose 时清理', () => {
+    const key = 'uilo-theme-unit';
+    localStorage.removeItem(key);
+    const config = createUiloConfig({}, { persistThemeKey: key });
+    config.set({ theme: 'dark' });
+    expect(localStorage.getItem(key)).toBe('dark');
+    config.set({ size: 'lg' });
+    expect(localStorage.getItem(key)).toBe('dark');
+    config.reset();
+    expect(localStorage.getItem(key)).toBeNull();
+    config.set({ theme: 'light' });
+    expect(localStorage.getItem(key)).toBe('light');
+    config.dispose();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it('localStorage 读写抛错时配置仍生效', () => {
+    const key = 'uilo-theme-unit-throw';
+    localStorage.removeItem(key);
+    const config = createUiloConfig({}, { persistThemeKey: key });
+    let setCalls = 0;
+    const originalSet = Storage.prototype.setItem;
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((name, value) => {
+      setCalls += 1;
+      if (setCalls === 1) throw new Error('set denied');
+      originalSet.call(localStorage, name, value);
+    });
+    expect(() => config.set({ theme: 'dark' })).not.toThrow();
+    setSpy.mockRestore();
+
+    const originalRemove = Storage.prototype.removeItem;
+    let removeCalls = 0;
+    const removeSpy = vi
+      .spyOn(Storage.prototype, 'removeItem')
+      .mockImplementation((name) => {
+        removeCalls += 1;
+        if (removeCalls === 1) throw new Error('remove denied');
+        originalRemove.call(localStorage, name);
+      });
+    expect(() => config.reset()).not.toThrow();
+    removeSpy.mockRestore();
+    config.dispose();
+    localStorage.removeItem(key);
+  });
+
+  it('卸载时恢复宿主已有的主题、偏好、品牌与样式快照', () => {
+    root().dataset.theme = 'dark';
+    root().dataset.themePreference = 'dark';
+    root().dataset.brand = 'host';
+    root().setAttribute('data-uilo-style', 'global');
+    root().style.setProperty('--uilo-radius-md', '2px');
+    const wrapper = mount(UiloConfigProvider, {
+      props: {
+        config: { theme: 'light', brand: 'acme', tokens: { 'radius-md': '9px' } },
+      },
+      slots: { default: () => h('div') },
+    });
+    expect(root().dataset.theme).toBe('light');
+    expect(root().dataset.brand).toBe('acme');
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('9px');
+    wrapper.unmount();
+    expect(root().dataset.theme).toBe('dark');
+    expect(root().dataset.themePreference).toBe('dark');
+    expect(root().dataset.brand).toBe('host');
+    expect(root().getAttribute('data-uilo-style')).toBe('global');
+    expect(root().style.getPropertyValue('--uilo-radius-md')).toBe('2px');
+  });
+
+  it('子作用域清除品牌、样式、浮层与 token 后恢复快照', () => {
+    const host = document.createElement('div');
+    host.style.setProperty('--uilo-radius-md', '2px');
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const parent = createUiloConfig({ tokens: { 'radius-md': '8px' } }, { root: host });
+    const child = createUiloConfig(
+      {
+        brand: 'acme',
+        style: 'global',
+        overlayContainer: target,
+        tokens: { 'gap-sm': '4px' },
+      },
+      { parent },
+    );
+    expect(host.dataset.brand).toBe('acme');
+    expect(host.getAttribute('data-uilo-style')).toBe('global');
+    expect(getDefaultOverlayContainer()).toBe(target);
+    expect(host.style.getPropertyValue('--uilo-gap-sm')).toBe('4px');
+    child.reset();
+    expect(host.hasAttribute('data-brand')).toBe(false);
+    expect(host.hasAttribute('data-uilo-style')).toBe(false);
+    expect(getDefaultOverlayContainer()).toBeNull();
+    expect(host.style.getPropertyValue('--uilo-gap-sm')).toBe('');
+    expect(host.style.getPropertyValue('--uilo-radius-md')).toBe('8px');
+    child.dispose();
+    parent.dispose();
+    expect(host.style.getPropertyValue('--uilo-radius-md')).toBe('2px');
+    target.remove();
+  });
+
+  it('resolveSize 支持命中、回退 md 与回退首项', () => {
+    expect(resolveSize('sm', ['sm', 'md', 'lg'])).toBe('sm');
+    expect(resolveSize('xl', ['sm', 'md', 'lg'])).toBe('md');
+    expect(resolveSize('xl', ['sm', 'lg'])).toBe('sm');
+  });
+
+  it('useComponentSize 解析显式属性、组件默认与全局尺寸', () => {
+    const Sized = defineComponent({
+      props: { size: { type: String, default: undefined } },
+      setup(props) {
+        const size = useComponentSize(props, ['sm', 'md', 'lg'], 'SizeProbe');
+        return () => h('div', size.value);
+      },
+    });
+    const explicit = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { SizeProbe: { props: { size: 'md' } } } } },
+      slots: { default: () => h(Sized, { size: 'lg' }) },
+    });
+    expect(explicit.text()).toBe('lg');
+    explicit.unmount();
+
+    const configured = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { SizeProbe: { props: { size: 'lg' } } } } },
+      slots: { default: () => h(Sized) },
+    });
+    expect(configured.text()).toBe('lg');
+    configured.unmount();
+
+    uiloConfig.set({ size: 'sm' });
+    const global = mount(Sized);
+    expect(global.text()).toBe('sm');
+    global.unmount();
+    uiloConfig.reset();
+  });
+
+  it('useComponentSize 无组件名时使用全局尺寸并收敛未知值', () => {
+    const Anonymous = defineComponent({
+      setup() {
+        const size = useComponentSize({}, ['sm', 'md']);
+        return () => h('div', size.value);
+      },
+    });
+    (Anonymous as unknown as { __name?: string }).__name = undefined;
+    const fallback = mount(Anonymous);
+    expect(fallback.text()).toBe('md');
+    fallback.unmount();
+
+    const Unknown = defineComponent({
+      setup() {
+        const size = useComponentSize({ size: 'xl' }, ['sm', 'lg'], 'UnknownProbe');
+        return () => h('div', size.value);
+      },
+    });
+    const unknown = mount(Unknown);
+    expect(unknown.text()).toBe('sm');
+    unknown.unmount();
+  });
+
+  it('useComponentProps 处理缺失默认值与 kebab-case 显式属性', () => {
+    const PropsReader = defineComponent({
+      props: {
+        variant: { type: String, default: 'secondary' },
+        block: { type: Boolean, default: false },
+      },
+      setup(props) {
+        const resolved = useComponentProps('UButton', props);
+        return () => h('div', `${resolved.variant}|${resolved.block}`);
+      },
+    });
+    const plain = mount(PropsReader);
+    expect(plain.text()).toBe('secondary|false');
+    plain.unmount();
+
+    const provider = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { UButton: { props: { variant: 'danger' } } } } },
+      slots: { default: () => h(PropsReader, { 'data-marker': 'yes' }) },
+    });
+    expect(provider.text()).toBe('danger|false');
+    provider.unmount();
+
+    const kebab = mount(UiloConfigProvider, {
+      props: { config: { componentsDefault: { UButton: { props: { variant: 'danger' } } } } },
+      slots: { default: () => h(PropsReader, { variant: 'ghost' }) },
+    });
+    expect(kebab.text()).toBe('ghost|false');
+    kebab.unmount();
   });
 });

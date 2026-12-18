@@ -52,6 +52,8 @@ export const useInputMode = (): Readonly<Ref<InputMode>> => {
   const mode = ref<InputMode>(readInputMode());
 
   if (typeof window === 'undefined' || typeof document === 'undefined') {
+    // Chromium 浏览器测试环境无法移除 window/document，SSR 守卫仅在无 DOM 环境执行。
+    /* c8 ignore next 2 */
     return readonly(mode);
   }
 

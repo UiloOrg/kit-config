@@ -1,6 +1,8 @@
+import { mount } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { readInputMode } from '../src';
+import { readInputMode, useInputMode } from '../src';
 
 const media = (values: Record<string, boolean>): void => {
   vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -92,5 +94,76 @@ describe('readInputMode', () => {
       noHover: false,
       compactTouch: false,
     });
+  });
+
+  it('matchMedia 不可用时回退细指针', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    try {
+      expect(readInputMode()).toEqual({
+        coarsePointer: false,
+        noHover: false,
+        compactTouch: false,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('useInputMode', () => {
+  it('响应根元素属性变化并在作用域销毁时清理监听', async () => {
+    const listeners = new Map<string, (() => void)[]>();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addEventListener: (_event: string, listener: () => void) => {
+            const list = listeners.get(query) ?? [];
+            list.push(listener);
+            listeners.set(query, list);
+          },
+          removeEventListener: (_event: string, listener: () => void) => {
+            const list = listeners.get(query) ?? [];
+            listeners.set(
+              query,
+              list.filter((item) => item !== listener),
+            );
+          },
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+
+    const captured: { mode?: ReturnType<typeof useInputMode> } = {};
+    const Probe = defineComponent({
+      setup() {
+        captured.mode = useInputMode();
+        return () => h('div', JSON.stringify(captured.mode?.value));
+      },
+    });
+    const wrapper = mount(Probe);
+    expect(captured.mode?.value.compactTouch).toBe(false);
+
+    document.documentElement.setAttribute('data-uilo-touch', '');
+    await vi.waitFor(() => {
+      expect(captured.mode?.value.coarsePointer).toBe(true);
+    });
+    for (const query of ['(pointer: coarse)', '(hover: none)', '(max-width: 767px)']) {
+      expect(listeners.get(query)?.length ?? 0).toBe(1);
+    }
+
+    document.documentElement.setAttribute('data-uilo-mobile', 'off');
+    await vi.waitFor(() => {
+      expect(captured.mode?.value.coarsePointer).toBe(false);
+    });
+
+    wrapper.unmount();
+    const remaining = [...listeners.values()].flat();
+    expect(remaining).toHaveLength(0);
+    document.documentElement.removeAttribute('data-uilo-touch');
+    document.documentElement.removeAttribute('data-uilo-mobile');
   });
 });
