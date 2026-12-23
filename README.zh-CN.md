@@ -9,8 +9,6 @@
 
 [English](https://github.com/UiloOrg/kit-config/blob/main/README.md) | 简体中文
 
-> 自动生成，请修改包内 `content/zh-CN.md` 后运行 `pnpm docs:gen`。
-
 Uilo 前端全局配置：应用级配置实例、Provider 子作用域、组件默认值与内置文案语言包。
 
 - 分类：通用
