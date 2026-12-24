@@ -218,7 +218,23 @@ const runMergeConfig = (): string => {
   ].join('|');
 };
 
-const runMergeDefaults = (): string => {
+type UnknownRecord = Record<string, unknown>;
+
+const readRecord = (value: unknown): UnknownRecord | undefined =>
+  value !== null && typeof value === 'object' ? (value as UnknownRecord) : undefined;
+
+const readField = (record: UnknownRecord | undefined, key: string): unknown => record?.[key];
+
+const readComponentParts = (value: unknown) => {
+  const component = readRecord(value);
+  return {
+    props: readRecord(readField(component, 'props')),
+    events: readRecord(readField(component, 'events')),
+    slots: readRecord(readField(component, 'slots')),
+  };
+};
+
+const readMergeDefaultsProbe = () => {
   resetRoot();
   const probe = createUiloConfig({
     componentsDefault: {
@@ -235,7 +251,15 @@ const runMergeDefaults = (): string => {
   const mergedValue = probe.value.componentsDefault;
   probe.dispose();
   resetRoot();
+  const button = readComponentParts(readField(readRecord(mergedValue), 'UButton'));
+  return {
+    variant: readField(button.props, 'variant'),
+    block: readField(button.props, 'block'),
+    clickType: typeof readField(button.events, 'click'),
+  };
+};
 
+const readDefaultMergeCases = () => {
   const mergedOnly = mergeComponentDefault(undefined, { props: { variant: 'danger' } });
   const keptOnly = mergeComponentDefault({ props: { variant: 'primary' } }, undefined);
   const both = mergeComponentDefault(
@@ -254,29 +278,27 @@ const runMergeDefaults = (): string => {
     { UButton: { props: { variant: 'primary' } } },
     { UButton: { props: { block: true } } },
   );
-  const mergedProps = mergedOnly.props as Record<string, unknown> | undefined;
-  const keptProps = keptOnly.props as Record<string, unknown> | undefined;
-  const bothProps = both.props as Record<string, unknown> | undefined;
-  const bothEvents = both.events as Record<string, unknown> | undefined;
-  const bothSlots = both.slots as Record<string, unknown> | undefined;
-  const probeButton = mergedValue.UButton;
-  const probeProps = probeButton?.props as Record<string, unknown> | undefined;
-  const probeEvents = probeButton?.events as Record<string, unknown> | undefined;
+  const merged = readComponentParts(mergedOnly);
+  const kept = readComponentParts(keptOnly);
+  const combined = readComponentParts(both);
+  const defaultButton = readComponentParts(readField(readRecord(defaults), 'UButton'));
   return [
-    probeProps?.variant,
-    probeProps?.block,
-    mergedProps?.variant,
-    keptProps?.variant,
-    bothProps?.variant,
-    bothProps?.block,
-    typeof bothEvents?.click,
-    typeof bothEvents?.opened,
-    typeof bothSlots?.default,
-    typeof bothSlots?.extra,
-    defaults.UButton?.props?.variant,
-    defaults.UButton?.props?.block,
-    typeof probeEvents?.click,
-  ].join('|');
+    readField(merged.props, 'variant'),
+    readField(kept.props, 'variant'),
+    readField(combined.props, 'variant'),
+    readField(combined.props, 'block'),
+    typeof readField(combined.events, 'click'),
+    typeof readField(combined.events, 'opened'),
+    typeof readField(combined.slots, 'default'),
+    typeof readField(combined.slots, 'extra'),
+    readField(defaultButton.props, 'variant'),
+    readField(defaultButton.props, 'block'),
+  ];
+};
+
+const runMergeDefaults = (): string => {
+  const probe = readMergeDefaultsProbe();
+  return [probe.variant, probe.block, ...readDefaultMergeCases(), probe.clickType].join('|');
 };
 
 export const plainCases: readonly LabCase[] = [
