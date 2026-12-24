@@ -12,7 +12,6 @@
 Uilo 前端全局配置：应用级配置实例、Provider 子作用域、组件默认值与内置文案语言包。
 
 - 分类：通用
-- 起始版本：0.1.4
 - 仓库：[UiloOrg/kit-config](https://github.com/UiloOrg/kit-config)
 - 文档：[uiloorg.github.io/kit/zh-CN/components/kit-config](https://uiloorg.github.io/kit/zh-CN/components/kit-config)
 

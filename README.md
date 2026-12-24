@@ -12,7 +12,6 @@ English | [简体中文](https://github.com/UiloOrg/kit-config/blob/main/README.
 Global frontend configuration for Uilo: application config instances, provider scopes, component defaults, and built-in locale messages.
 
 - Category: Commons
-- Since: 0.1.4
 - Repository: [UiloOrg/kit-config](https://github.com/UiloOrg/kit-config)
 - Documentation: [uiloorg.github.io/kit/components/kit-config](https://uiloorg.github.io/kit/components/kit-config)
 
