@@ -1,7 +1,7 @@
 {
   "name": "@uilo/kit-config",
   "version": "1.0.0",
-  "description": "Uilo 全局前端配置：配置实例、作用域、组件默认值与默认语言",
+  "description": "Global frontend configuration for Uilo: config instance, scopes, component defaults and default locale",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
