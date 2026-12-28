@@ -1,6 +1,6 @@
 {
   "name": "@uilo/kit-config",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Global frontend configuration for Uilo: config instance, scopes, component defaults and default locale",
   "type": "module",
   "main": "./dist/index.js",

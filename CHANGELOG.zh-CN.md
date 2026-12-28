@@ -1,4 +1,6 @@
-## 0.1.2 (2026-12-09)
+## [1.0.1](https://github.com/UiloOrg/kit-config/compare/v1.0.0...v1.0.1) (2026-12-28)
+
+## [1.0.0](https://github.com/UiloOrg/kit-config/compare/543cf30e7d72a06825343995d8c5bcee764d62d7...v1.0.0) (2026-12-25)
 
 ### 新功能
 
@@ -12,7 +14,9 @@
 * 增加上传组件文案 ([19323b1](https://github.com/UiloOrg/kit-config/commit/19323b15fed556cc85a5616a065494d463aafbb5))
 * 增加图片查看器文案 ([da4a6fc](https://github.com/UiloOrg/kit-config/commit/da4a6fc0ff5c86dbd575750aeba70299b1975c8e))
 * 增加图片预览文案 ([e665bd9](https://github.com/UiloOrg/kit-config/commit/e665bd972709ca3d830ce1a60239d6117baf5f2c))
+* 接入 conventional-changelog 双语更新日志 ([d8b1f3d](https://github.com/UiloOrg/kit-config/commit/d8b1f3d75d89203ab61b530ef43fff215ee7fb24))
 * 新增 tabs 文案并统一上下文 key ([facf6c4](https://github.com/UiloOrg/kit-config/commit/facf6c485591e820bd533450c5b3658a1ca7fb9e))
+* 适配响应式单位、移动端交互与品牌资源 ([acfaebd](https://github.com/UiloOrg/kit-config/commit/acfaebd3cb0f42952b514e9478a96207a717ba8d))
 
 ### 缺陷修复
 
