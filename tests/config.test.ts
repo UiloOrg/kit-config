@@ -514,13 +514,11 @@ describe('覆盖率补齐', () => {
 
     const originalRemove = Storage.prototype.removeItem;
     let removeCalls = 0;
-    const removeSpy = vi
-      .spyOn(Storage.prototype, 'removeItem')
-      .mockImplementation((name) => {
-        removeCalls += 1;
-        if (removeCalls === 1) throw new Error('remove denied');
-        originalRemove.call(localStorage, name);
-      });
+    const removeSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation((name) => {
+      removeCalls += 1;
+      if (removeCalls === 1) throw new Error('remove denied');
+      originalRemove.call(localStorage, name);
+    });
     expect(() => config.reset()).not.toThrow();
     removeSpy.mockRestore();
     config.dispose();

@@ -26,9 +26,7 @@ export const writeOutput = (id: string, text: string): void => {
   element.dataset.state = 'ready';
 };
 
-export const mountText = (
-  component: Component,
-): { text: string; unmount: () => void } => {
+export const mountText = (component: Component): { text: string; unmount: () => void } => {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const app = createApp(component);

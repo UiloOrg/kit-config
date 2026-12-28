@@ -17,21 +17,13 @@ import {
   type UiloConfigPatch,
 } from '@uilo/kit-config';
 
-import {
-  mountText,
-  resetRoot,
-  waitForCondition,
-  withProviderText,
-  type LabCase,
-} from './harness';
+import { mountText, resetRoot, waitForCondition, withProviderText, type LabCase } from './harness';
 
 const ModeReader = defineComponent({
   props: { mobileMode: { type: String, default: undefined } },
   setup(props) {
     const { locale, localeName } = useUiloLocale();
-    const mode = useMobileMode(
-      () => props.mobileMode as 'auto' | 'popover' | 'sheet' | undefined,
-    );
+    const mode = useMobileMode(() => props.mobileMode as 'auto' | 'popover' | 'sheet' | undefined);
     return () =>
       h(
         'div',
